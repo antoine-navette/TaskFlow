@@ -1,0 +1,17 @@
+import { z } from "zod";
+
+// Toutes les erreurs ont la même forme, { code, message }, mais chaque code a son propre schéma :
+// la spec OpenAPI (et donc l'app mobile) sait exactement quels codes chaque route peut renvoyer.
+function erreurSchema<Code extends string>(code: Code, id: string) {
+  return z.object({ code: z.literal(code), message: z.string() }).meta({ id });
+}
+
+export const requeteInvalideSchema = erreurSchema("REQUETE_INVALIDE", "RequeteInvalide");
+export const tacheIntrouvableSchema = erreurSchema("TACHE_INTROUVABLE", "TacheIntrouvable");
+export const categorieIntrouvableSchema = erreurSchema("CATEGORIE_INTROUVABLE", "CategorieIntrouvable");
+export const routeIntrouvableSchema = erreurSchema("ROUTE_INTROUVABLE", "RouteIntrouvable");
+export const erreurServeurSchema = erreurSchema("ERREUR_SERVEUR", "ErreurServeur");
+
+export type RequeteInvalide = z.output<typeof requeteInvalideSchema>;
+export type RouteIntrouvable = z.output<typeof routeIntrouvableSchema>;
+export type ErreurServeur = z.output<typeof erreurServeurSchema>;

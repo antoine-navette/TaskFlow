@@ -1,0 +1,36 @@
+{
+  "name": "taskflow-api",
+  "version": "1.0.0",
+  "description": "API REST de TaskFlow (Fastify + MySQL)",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=.env.example --env-file-if-exists=.env src/server.ts | pino-pretty",
+    "start": "tsx --env-file-if-exists=.env.example --env-file-if-exists=.env src/server.ts",
+    "openapi": "tsx --env-file-if-exists=.env.example --env-file-if-exists=.env scripts/openapi.ts",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "format:check": "prettier --check .",
+    "format:write": "prettier --write .",
+    "test:curl": "bash scripts/tester-api.sh > resultats-tests.txt"
+  },
+  "dependencies": {
+    "@fastify/swagger": "^9.9.5",
+    "@fastify/swagger-ui": "^6.1.5",
+    "fastify": "^5.12.8",
+    "fastify-zod-openapi": "^5.7.0",
+    "mysql2": "^3.26.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.11",
+    "eslint": "^10.16.0",
+    "globals": "^17.14.0",
+    "pino-pretty": "^13.2.0",
+    "prettier": "^3.10.1",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0",
+    "typescript-eslint": "^8.74.0"
+  }
+}

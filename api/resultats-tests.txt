@@ -1,0 +1,204 @@
+### GET /api/taches renvoie la liste complète avec le nom de la catégorie (JOIN)
+$ curl http://localhost:3000/api/taches
+→ HTTP 200
+[
+  {
+    "id": 12,
+    "titre": "Tester les écrans",
+    "description": "Vérifier les écrans sur Android et iOS.",
+    "terminee": false,
+    "date_creation": "2026-11-29T14:00:00.000Z",
+    "utilisateur_id": 1,
+    "categorie_id": 4,
+    "categorie": "QA"
+  },
+  {
+    "id": 11,
+    "titre": "Créer l'API Express",
+    "description": "Exposer les tâches via une API REST (TP4).",
+    "terminee": false,
+    "date_creation": "2026-11-27T11:30:00.000Z",
+    "utilisateur_id": 1,
+    "categorie_id": 2,
+    "categorie": "Dev"
+  },
+  {
+    "id": 10,
+    "titre": "Icônes de l'application",
+    "description": null,
+    "terminee": false,
+    "date_creation": "2026-11-25T17:05:00.000Z",
+    "utilisateur_id": 2,
+    "categorie_id": 1,
+    "categorie": "Design"
+  },
+  {
+    "id": 9,
+    "titre": "Installer MySQL avec Docker",
+    "description": "Lancer MySQL via docker compose plutôt qu'en local.",
+    "terminee": true,
+    "date_creation": "2026-11-23T09:40:00.000Z",
+    "utilisateur_id": 1,
+    "categorie_id": 3,
+    "categorie": "Setup"
+  },
+  {
+    "id": 8,
+    "titre": "Écran de détail",
+    "description": "Afficher le détail d'une tâche sélectionnée.",
+    "terminee": false,
+    "date_creation": "2026-11-16T15:25:00.000Z",
+    "utilisateur_id": 2,
+    "categorie_id": 2,
+    "categorie": "Dev"
+  },
+  {
+    "id": 7,
+    "titre": "Navigation Stack + Tab",
+    "description": "Mettre en place les onglets Tâches et Profil.",
+    "terminee": true,
+    "date_creation": "2026-11-12T10:00:00.000Z",
+    "utilisateur_id": 1,
+    "categorie_id": 2,
+    "categorie": "Dev"
+  },
+  {
+    "id": 6,
+    "titre": "Choisir la palette de couleurs",
+    "description": "Définir les couleurs de l'application dans couleurs.ts.",
+    "terminee": true,
+    "date_creation": "2026-11-09T13:10:00.000Z",
+    "utilisateur_id": 2,
+    "categorie_id": 1,
+    "categorie": "Design"
+  },
+  {
+    "id": 5,
+    "titre": "Tester sur téléphone",
+    "description": null,
+    "terminee": true,
+    "date_creation": "2026-11-07T08:20:00.000Z",
+    "utilisateur_id": 2,
+    "categorie_id": 4,
+    "categorie": "QA"
+  },
+  {
+    "id": 4,
+    "titre": "Écran d'accueil",
+    "description": "Afficher la liste des tâches avec une FlatList.",
+    "terminee": true,
+    "date_creation": "2026-11-06T16:45:00.000Z",
+    "utilisateur_id": 1,
+    "categorie_id": 2,
+    "categorie": "Dev"
+  },
+  {
+    "id": 3,
+    "titre": "Composant TacheCard",
+    "description": "Composant réutilisable piloté par ses props.",
+    "terminee": true,
+    "date_creation": "2026-11-05T11:00:00.000Z",
+    "utilisateur_id": 1,
+    "categorie_id": 2,
+    "categorie": "Dev"
+  },
+  {
+    "id": 2,
+    "titre": "Créer la maquette",
+    "description": "Maquetter les écrans principaux de TaskFlow.",
+    "terminee": true,
+    "date_creation": "2026-11-04T10:30:00.000Z",
+    "utilisateur_id": 2,
+    "categorie_id": 1,
+    "categorie": "Design"
+  },
+  {
+    "id": 1,
+    "titre": "Installer Expo",
+    "description": "Créer le projet avec create-expo-app et le lancer dans Expo Go.",
+    "terminee": true,
+    "date_creation": "2026-11-04T09:15:00.000Z",
+    "utilisateur_id": 1,
+    "categorie_id": 3,
+    "categorie": "Setup"
+  }
+]
+
+### GET /api/taches/:id renvoie le détail d'une tâche
+$ curl http://localhost:3000/api/taches/1
+→ HTTP 200
+{
+  "id": 1,
+  "titre": "Installer Expo",
+  "description": "Créer le projet avec create-expo-app et le lancer dans Expo Go.",
+  "terminee": true,
+  "date_creation": "2026-11-04T09:15:00.000Z",
+  "utilisateur_id": 1,
+  "categorie_id": 3,
+  "categorie": "Setup"
+}
+
+### GET /api/taches/:id renvoie 404 pour un id inexistant
+$ curl http://localhost:3000/api/taches/9999
+→ HTTP 404
+{
+  "code": "TACHE_INTROUVABLE",
+  "message": "Tâche introuvable"
+}
+
+### POST /api/taches crée une tâche et renvoie un code 201
+$ curl -X POST -H 'Content-Type: application/json' -d '{"titre":"Tester l API avec curl","categorie_id":2}' http://localhost:3000/api/taches
+→ HTTP 201
+{
+  "id": 13,
+  "titre": "Tester l API avec curl",
+  "description": null,
+  "terminee": false,
+  "date_creation": "2026-11-30T10:51:38.000Z",
+  "utilisateur_id": 1,
+  "categorie_id": 2,
+  "categorie": "Dev"
+}
+
+### POST /api/taches sans titre renvoie un code 400
+$ curl -X POST -H 'Content-Type: application/json' -d '{"categorie_id":2}' http://localhost:3000/api/taches
+→ HTTP 400
+{
+  "code": "REQUETE_INVALIDE",
+  "message": "body/titre Entrée invalide : chaîne de caractères attendu, indéfini reçu"
+}
+
+### PUT /api/taches/:id met à jour le champ terminee
+$ curl -X PUT -H 'Content-Type: application/json' -d '{"terminee":true}' http://localhost:3000/api/taches/13
+→ HTTP 200
+{
+  "id": 13,
+  "titre": "Tester l API avec curl",
+  "description": null,
+  "terminee": true,
+  "date_creation": "2026-11-30T10:51:38.000Z",
+  "utilisateur_id": 1,
+  "categorie_id": 2,
+  "categorie": "Dev"
+}
+
+### PUT /api/taches/:id renvoie 404 pour un id inexistant
+$ curl -X PUT -H 'Content-Type: application/json' -d '{"terminee":true}' http://localhost:3000/api/taches/9999
+→ HTTP 404
+{
+  "code": "TACHE_INTROUVABLE",
+  "message": "Tâche introuvable"
+}
+
+### DELETE /api/taches/:id supprime la tâche (204, sans contenu)
+$ curl -X DELETE http://localhost:3000/api/taches/13
+→ HTTP 204
+
+### GET /api/taches/:id après suppression : la tâche n'existe plus (404)
+$ curl http://localhost:3000/api/taches/13
+→ HTTP 404
+{
+  "code": "TACHE_INTROUVABLE",
+  "message": "Tâche introuvable"
+}
+

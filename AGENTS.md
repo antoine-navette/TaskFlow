@@ -3,6 +3,7 @@
 This is a monorepo for the TaskFlow school project (see `README.md`):
 
 - `mobile/` — the Expo/React Native app. Everything below about Expo applies to this folder; run its commands from `mobile/`.
+- `api/` — REST API `taskflow-api` (Fastify 5 + TypeScript + zod + mysql2). Routes in `src/routes/`, all SQL in `src/repositories/` as prepared statements (`pool.execute` with `?`), never concatenated. Run `npm run lint` and `npm run typecheck` from `api/`; after changing a route schema, run `npm run openapi`.
 - `database/` — MySQL scripts (schema, test data, queries) and schema diagram.
 - `compose.yaml` — local MySQL 8.4 via Docker (`docker compose up -d`); credentials and charset caveat in `README.md`.
 - `enonces/` — the assignment PDFs (in French).
