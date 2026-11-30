@@ -4,7 +4,8 @@ import { COULEURS } from "@/styles/couleurs";
 
 type TacheCardProps = {
   titre: string;
-  categorie: string;
+  // Nom de la catégorie, ou null si la tâche n'en a pas
+  categorie: string | null;
   terminee: boolean;
   onPress: () => void;
   onSupprimer: () => void;
@@ -15,7 +16,7 @@ export default function TacheCard({ titre, categorie, terminee, onPress, onSuppr
     <Pressable style={styles.carte} onPress={onPress}>
       <View style={styles.ligne}>
         <Text style={styles.titre}>{titre}</Text>
-        <Text style={styles.badge}>{categorie}</Text>
+        {categorie && <Text style={styles.badge}>{categorie}</Text>}
       </View>
       <View style={styles.ligne}>
         <Text style={{ color: terminee ? "#3BA55C" : COULEURS.muted }}>

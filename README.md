@@ -23,6 +23,7 @@ Prérequis :
 
 - Node.js **≥ 22.13** (version minimale requise par Expo SDK 58)
 - L'application **Expo Go** sur un téléphone (ou un émulateur Android / simulateur iOS)
+- L'API lancée (voir [Lancer l'API](#lancer-lapi)), et le téléphone connecté au même réseau Wi-Fi que l'ordinateur
 
 ```bash
 cd mobile
@@ -32,12 +33,16 @@ npx expo start
 
 Scanner ensuite le QR code affiché avec Expo Go (Android) ou l'appareil photo (iOS).
 
+L'application contacte l'API sur le port 3000 de l'ordinateur qui fait tourner `npx expo start`, via son adresse IP sur le réseau local (déduite automatiquement de l'adresse du serveur Expo, aucune configuration n'est nécessaire). Si l'API est injoignable (API arrêtée, autre réseau, pare-feu bloquant le port 3000), les écrans affichent l'adresse utilisée et un bouton « Réessayer ».
+
 Vérifications (depuis `mobile/`) :
 
 ```bash
 npx expo lint      # lint
 npx tsc --noEmit   # typecheck
 ```
+
+Après une modification des routes de l'API : `npm run openapi` dans `api/`, puis `npm run api:types` dans `mobile/` pour régénérer `types.gen.ts` (les types des requêtes et réponses de l'API, utilisés par `src/services/api.ts`).
 
 ## Lancer la base de données
 
@@ -105,6 +110,7 @@ Chaque TP est développé sur sa propre branche, créée depuis le tag de fin du
 | TP1 | Mise en place, composant `TacheCard`, écran d'accueil    | `main`  | `tp1-fin` |
 | TP2 | State des tâches, `FlatList`, navigation Stack + Tab     | `tp2`   | `tp2-fin` |
 | TP3 | Base MySQL : schéma, données de test, requêtes SQL      | `tp3`   | `tp3-fin` |
+| TP4 | API REST `taskflow-api`, application connectée à l'API  | `tp4`   | `tp4-fin` |
 
 Les énoncés sont disponibles dans `enonces/`.
 
@@ -135,12 +141,13 @@ Les chemins de l'énoncé sont relatifs au projet Expo, donc à `mobile/` dans c
 | `src/screens/ProfilScreen.js`                | `src/screens/ProfilScreen.tsx` (route : `src/app/(tabs)/profil.tsx`)          |
 | `src/components/TacheCard.js`                | `src/components/TacheCard.tsx`                                               |
 | `src/styles/couleurs.js`                     | `src/styles/couleurs.ts`                                                     |
+| `src/services/api.js` (TP4)                  | `src/services/api.ts`                                                        |
 
 Avec Expo Router, chaque fichier de `src/app/` est une route. Les écrans restent dans `src/screens/` comme demandé, et les fichiers de route se contentent de les réexporter.
 
 #### Détails
 
-- **State des tâches (TP2)** : centralisé dans un contexte React (`src/context/TachesContext.tsx`, hook `useTaches()`), solution proposée par l'indice de l'énoncé. Il est fourni à toute l'application depuis `src/app/_layout.tsx`.
+- **State des tâches (TP2)** : centralisé dans un contexte React (`src/context/TachesContext.tsx`, hook `useTaches()`), solution proposée par l'indice de l'énoncé. Il est fourni à toute l'application depuis `src/app/_layout.tsx`. Ce contexte a été supprimé au TP4, comme demandé : les écrans lisent désormais les tâches depuis l'API.
 - **Navigation vers le détail (TP2)** : `id` et `titre` sont transmis en paramètres de route (`router.push({ pathname: "/[id]", params: { id, titre } })`) et lus avec `useLocalSearchParams()` au lieu de `route.params`.
 - **Installation de la navigation (TP2)** : les commandes `npm install @react-navigation/...` de l'énoncé ne sont pas nécessaires : `expo-router` (déjà inclus dans le template) fournit la navigation, et `react-native-screens` / `react-native-safe-area-context` sont déjà installés.
 
@@ -172,7 +179,7 @@ Le professeur a autorisé un autre framework qu'Express. L'API reprend les fichi
 | JavaScript                   | TypeScript                                           | Comme l'application mobile                                                                     |
 | nodemon                      | `tsx watch`                                          | Exécute le TypeScript directement et redémarre à chaque modification                           |
 | dotenv                       | `--env-file-if-exists` (intégré à Node.js)           | Plus besoin de dépendance pour lire `.env`                                                     |
-| cors                         | aucun                                                | CORS ne concerne que les navigateurs : l'application mobile n'en a pas besoin                  |
+| cors                         | aucun                                                | CORS ne concerne que les navigateurs : l'application mobile n'en a pas besoin (voir plus bas)  |
 | Validation manuelle          | Schémas zod                                          | Valident les requêtes (400 automatique) et produisent la spec OpenAPI                          |
 | Postman ou curl              | `scripts/tester-api.sh` → `resultats-tests.txt`      | Tests curl reproductibles, exportés comme les résultats SQL du TP3                             |
 
@@ -191,3 +198,19 @@ Le professeur a autorisé un autre framework qu'Express. L'API reprend les fichi
 - **`PUT /api/taches/:id`** : seuls les champs envoyés sont modifiés, ce qui permet d'envoyer uniquement `{ "terminee": true }` comme le demande l'énoncé.
 - **`DELETE /api/taches/:id`** : répond `204 No Content`.
 - **Erreurs** : toujours au format `{ "code": "...", "message": "..." }` (par exemple `TACHE_INTROUVABLE`, `REQUETE_INVALIDE`).
+- **CORS** : sans le package `cors`, l'API n'autorise aucun site web à lire ses réponses (c'est le comportement par défaut des navigateurs). L'application native n'est pas concernée, mais la version web d'Expo (`npx expo start --web`, servie sur un autre port) ne peut donc pas joindre l'API.
+
+### Connexion de l'application à l'API (TP4)
+
+| Énoncé                                   | Dans le projet                                                  | Pourquoi                                                                                              |
+| ---------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| axios                                    | openapi-fetch                                                   | Client basé sur `fetch`, typé à partir de la spec OpenAPI de l'API : routes, paramètres, corps et réponses (y compris les codes d'erreur) sont vérifiés par TypeScript |
+| `src/services/api.js`                    | `src/services/api.ts`                                           | TypeScript, comme le reste de l'application                                                           |
+| `baseURL` avec l'adresse IP locale       | IP déduite de l'adresse du serveur Expo (`Constants.expoConfig.hostUri`) | Fonctionne sur n'importe quel réseau sans modifier le code                                    |
+
+- **Types générés** : `mobile/types.gen.ts` est généré à partir de `api/openapi.json` par openapi-typescript (`npm run api:types`) et versionné. openapi-typescript n'accepte officiellement que TypeScript 5, alors qu'Expo SDK 58 utilise TypeScript 6 : un `overrides` dans `package.json` lui fait utiliser celui du projet.
+- **Service API** : en plus de `getTaches`, `creerTache`, `modifierTache` et `supprimerTache`, il exporte `getTache` (écran de détail) et `getCategories` (formulaire d'ajout). Chaque fonction renvoie `[résultat, null]` ou `[null, code d'erreur]` au lieu de lever une exception, et `messageErreur(code)` donne le message à afficher. Une requête sans réponse après 10 secondes est abandonnée (code `RESEAU_INDISPONIBLE`).
+- **Chargement, erreur, succès** : gérés sur chaque écran qui lit des données (accueil, détail, ajout pour les catégories, profil), avec un indicateur de chargement puis un message d'erreur et un bouton « Réessayer » (`src/components/EtatChargement.tsx`). Les envois (ajout, bascule terminée/à faire) affichent un indicateur dans le bouton, et une `Alert.alert` en cas d'échec ; la suppression affiche aussi une alerte si elle échoue.
+- **Rafraîchissement** : l'accueil et le profil rechargent leurs données à chaque retour sur l'écran (`useFocusEffect`) ; l'accueil peut aussi être rafraîchi en tirant la liste vers le bas.
+- **Formulaire d'ajout** : la catégorie se choisit parmi celles de la base (facultative, un second appui la désélectionne) au lieu d'être saisie librement, et une description facultative peut être ajoutée.
+- **Profil** : les statistiques ne portent que sur les tâches de l'utilisateur 1, à qui l'API attribue les nouvelles tâches en attendant l'authentification (TP6).

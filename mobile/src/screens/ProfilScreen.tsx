@@ -1,14 +1,51 @@
+import { useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-import { useTaches } from "@/context/TachesContext";
+import { Chargement, Erreur } from "@/components/EtatChargement";
+import { getTaches, messageErreur, type Tache } from "@/services/api";
 import { COULEURS } from "@/styles/couleurs";
 
+// En attendant l'authentification (TP6) : le profil est celui du premier utilisateur de la base,
+// à qui l'API attribue aussi les tâches créées
+const UTILISATEUR_ID = 1;
 const PRENOM = "Antoine";
 const NOM = "Navette";
 
+type Etat = { statut: "chargement" } | { statut: "erreur"; message: string } | { statut: "succes"; taches: Tache[] };
+
+async function chargerTaches(): Promise<Etat> {
+  const [taches, code] = await getTaches();
+  if (code) return { statut: "erreur", message: messageErreur(code) };
+
+  return { statut: "succes", taches: taches.filter((tache) => tache.utilisateur_id === UTILISATEUR_ID) };
+}
+
 export default function ProfilScreen() {
-  const { taches } = useTaches();
-  const terminees = taches.filter((tache) => tache.terminee).length;
+  const [etat, setEtat] = useState<Etat>({ statut: "chargement" });
+
+  // Statistiques à jour à chaque passage sur l'onglet
+  useFocusEffect(
+    useCallback(() => {
+      let actif = true;
+      void chargerTaches().then((nouvelEtat) => {
+        if (actif) setEtat(nouvelEtat);
+      });
+      return () => {
+        actif = false;
+      };
+    }, []),
+  );
+
+  async function reessayer() {
+    setEtat({ statut: "chargement" });
+    setEtat(await chargerTaches());
+  }
+
+  if (etat.statut === "chargement") return <Chargement />;
+  if (etat.statut === "erreur") return <Erreur message={etat.message} onReessayer={reessayer} />;
+
+  const terminees = etat.taches.filter((tache) => tache.terminee).length;
 
   return (
     <View style={styles.ecran}>
@@ -22,7 +59,7 @@ export default function ProfilScreen() {
         {PRENOM} {NOM}
       </Text>
       <Text style={styles.stats}>
-        {terminees} tâches terminées sur {taches.length}
+        {terminees} tâches terminées sur {etat.taches.length}
       </Text>
     </View>
   );
