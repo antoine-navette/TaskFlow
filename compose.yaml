@@ -1,0 +1,29 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      # Base créée au premier démarrage, avec un utilisateur dédié (pour l'API au TP4)
+      MYSQL_DATABASE: taskflow
+      MYSQL_USER: taskflow
+      MYSQL_PASSWORD: taskflow
+    # Pas accessible depuis le réseau local, qui exposerait sinon les identifiants par défaut
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - mysql:/var/lib/mysql
+      # Exécutés au premier démarrage uniquement, par ordre alphabétique (d'où les préfixes)
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./database/data.sql:/docker-entrypoint-initdb.d/02-data.sql:ro
+    # En TCP (127.0.0.1) : le serveur temporaire qui exécute les scripts d'init n'écoute pas en TCP,
+    # donc le conteneur n'est healthy qu'une fois les tables créées et remplies
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
+      start_period: 30s
+      start_interval: 1s
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  mysql:

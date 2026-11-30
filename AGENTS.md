@@ -3,6 +3,8 @@
 This is a monorepo for the TaskFlow school project (see `README.md`):
 
 - `mobile/` — the Expo/React Native app. Everything below about Expo applies to this folder; run its commands from `mobile/`.
+- `database/` — MySQL scripts (schema, test data, queries) and schema diagram.
+- `compose.yaml` — local MySQL 8.4 via Docker (`docker compose up -d`); credentials and charset caveat in `README.md`.
 - `enonces/` — the assignment PDFs (in French).
 
 ## Mobile app (`mobile/`)

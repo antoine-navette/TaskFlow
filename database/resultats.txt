@@ -1,0 +1,210 @@
+--------------
+SET NAMES utf8mb4
+--------------
+
+Query OK, 0 rows affected (0.00 sec)
+
+--------------
+SELECT id, titre, date_creation
+FROM taches
+WHERE terminee = FALSE
+ORDER BY date_creation DESC
+--------------
+
++----+--------------------------+---------------------+
+| id | titre                    | date_creation       |
++----+--------------------------+---------------------+
+| 12 | Tester les écrans        | 2026-11-29 14:00:00 |
+| 11 | Créer l'API Express      | 2026-11-27 11:30:00 |
+| 10 | Icônes de l'application  | 2026-11-25 17:05:00 |
+|  8 | Écran de détail          | 2026-11-16 15:25:00 |
++----+--------------------------+---------------------+
+4 rows in set (0.01 sec)
+
+--------------
+SELECT t.titre, c.nom AS categorie
+FROM taches t
+INNER JOIN categories c ON c.id = t.categorie_id
+ORDER BY t.id
+--------------
+
++--------------------------------+-----------+
+| titre                          | categorie |
++--------------------------------+-----------+
+| Installer Expo                 | Setup     |
+| Créer la maquette              | Design    |
+| Composant TacheCard            | Dev       |
+| Écran d'accueil                | Dev       |
+| Tester sur téléphone           | QA        |
+| Choisir la palette de couleurs | Design    |
+| Navigation Stack + Tab         | Dev       |
+| Écran de détail                | Dev       |
+| Installer MySQL avec Docker    | Setup     |
+| Icônes de l'application        | Design    |
+| Créer l'API Express            | Dev       |
+| Tester les écrans              | QA        |
++--------------------------------+-----------+
+12 rows in set (0.00 sec)
+
+--------------
+SELECT t.titre, c.nom AS categorie, u.nom AS utilisateur
+FROM taches t
+INNER JOIN categories c ON c.id = t.categorie_id
+INNER JOIN utilisateurs u ON u.id = t.utilisateur_id
+ORDER BY t.id
+--------------
+
++--------------------------------+-----------+-----------------+
+| titre                          | categorie | utilisateur     |
++--------------------------------+-----------+-----------------+
+| Installer Expo                 | Setup     | Antoine Navette |
+| Créer la maquette              | Design    | Camille Martin  |
+| Composant TacheCard            | Dev       | Antoine Navette |
+| Écran d'accueil                | Dev       | Antoine Navette |
+| Tester sur téléphone           | QA        | Camille Martin  |
+| Choisir la palette de couleurs | Design    | Camille Martin  |
+| Navigation Stack + Tab         | Dev       | Antoine Navette |
+| Écran de détail                | Dev       | Camille Martin  |
+| Installer MySQL avec Docker    | Setup     | Antoine Navette |
+| Icônes de l'application        | Design    | Camille Martin  |
+| Créer l'API Express            | Dev       | Antoine Navette |
+| Tester les écrans              | QA        | Antoine Navette |
++--------------------------------+-----------+-----------------+
+12 rows in set (0.00 sec)
+
+--------------
+SELECT id, titre
+FROM taches
+WHERE titre LIKE '%écran%'
+ORDER BY id
+--------------
+
++----+--------------------+
+| id | titre              |
++----+--------------------+
+|  4 | Écran d'accueil    |
+|  8 | Écran de détail    |
+| 12 | Tester les écrans  |
++----+--------------------+
+3 rows in set (0.00 sec)
+
+--------------
+SELECT c.nom AS categorie, COUNT(t.id) AS nb_taches
+FROM categories c
+LEFT JOIN taches t ON t.categorie_id = c.id
+GROUP BY c.id, c.nom
+ORDER BY nb_taches DESC, c.nom
+--------------
+
++-----------+-----------+
+| categorie | nb_taches |
++-----------+-----------+
+| Dev       |         5 |
+| Design    |         3 |
+| QA        |         2 |
+| Setup     |         2 |
++-----------+-----------+
+4 rows in set (0.00 sec)
+
+--------------
+SELECT u.nom AS utilisateur, COUNT(t.id) AS nb_taches
+FROM utilisateurs u
+LEFT JOIN taches t ON t.utilisateur_id = u.id
+GROUP BY u.id, u.nom
+ORDER BY nb_taches DESC, u.nom
+--------------
+
++-----------------+-----------+
+| utilisateur     | nb_taches |
++-----------------+-----------+
+| Antoine Navette |         7 |
+| Camille Martin  |         5 |
++-----------------+-----------+
+2 rows in set (0.00 sec)
+
+--------------
+SELECT c.nom AS categorie, COUNT(t.id) AS nb_taches
+FROM categories c
+INNER JOIN taches t ON t.categorie_id = c.id
+GROUP BY c.id, c.nom
+HAVING COUNT(t.id) > 2
+ORDER BY nb_taches DESC, c.nom
+--------------
+
++-----------+-----------+
+| categorie | nb_taches |
++-----------+-----------+
+| Dev       |         5 |
+| Design    |         3 |
++-----------+-----------+
+2 rows in set (0.00 sec)
+
+--------------
+UPDATE taches
+SET terminee = TRUE
+WHERE id = 8
+--------------
+
+Query OK, 1 row affected (0.00 sec)
+Rows matched: 1  Changed: 1  Warnings: 0
+
+--------------
+SELECT id, titre, terminee
+FROM taches
+WHERE id = 8
+--------------
+
++----+-------------------+----------+
+| id | titre             | terminee |
++----+-------------------+----------+
+|  8 | Écran de détail   |        1 |
++----+-------------------+----------+
+1 row in set (0.00 sec)
+
+--------------
+SELECT id, titre
+FROM taches
+WHERE id = 10
+--------------
+
++----+--------------------------+
+| id | titre                    |
++----+--------------------------+
+| 10 | Icônes de l'application  |
++----+--------------------------+
+1 row in set (0.00 sec)
+
+--------------
+DELETE FROM taches
+WHERE id = 10
+--------------
+
+Query OK, 1 row affected (0.01 sec)
+
+--------------
+ALTER TABLE taches
+ADD COLUMN priorite VARCHAR(20) NOT NULL DEFAULT 'normale'
+--------------
+
+Query OK, 0 rows affected (0.02 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+--------------
+DESCRIBE taches
+--------------
+
++----------------+--------------+------+-----+-------------------+-------------------+
+| Field          | Type         | Null | Key | Default           | Extra             |
++----------------+--------------+------+-----+-------------------+-------------------+
+| id             | int unsigned | NO   | PRI | NULL              | auto_increment    |
+| titre          | varchar(255) | NO   |     | NULL              |                   |
+| description    | text         | YES  |     | NULL              |                   |
+| terminee       | tinyint(1)   | NO   |     | 0                 |                   |
+| date_creation  | datetime     | NO   |     | CURRENT_TIMESTAMP | DEFAULT_GENERATED |
+| utilisateur_id | int unsigned | NO   | MUL | NULL              |                   |
+| categorie_id   | int unsigned | YES  | MUL | NULL              |                   |
+| priorite       | varchar(20)  | NO   |     | normale           |                   |
++----------------+--------------+------+-----+-------------------+-------------------+
+8 rows in set (0.00 sec)
+
+Bye
