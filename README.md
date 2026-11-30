@@ -2,7 +2,19 @@
 
 Application mobile de gestion de tâches (projet fil rouge — MBA2 DEV · Application Mobile & Connectée), construite de TP en TP avec Expo / React Native.
 
-## Lancer le projet
+## Organisation du dépôt
+
+Le dépôt regroupe toutes les briques du projet (monorepo) :
+
+```
+TaskFlow/
+├── mobile/    ← application Expo / React Native (TP1, TP2…)
+└── enonces/   ← énoncés des TP (PDF)
+```
+
+Jusqu'au TP2, l'application Expo était à la racine du dépôt. Elle a été déplacée dans `mobile/` au début du TP3, pour accueillir à côté la base de données (TP3) et l'API (TP4) sans les mélanger au projet Expo (Metro, TypeScript et ESLint analyseraient sinon aussi leurs fichiers).
+
+## Lancer l'application mobile
 
 Prérequis :
 
@@ -10,13 +22,14 @@ Prérequis :
 - L'application **Expo Go** sur un téléphone (ou un émulateur Android / simulateur iOS)
 
 ```bash
+cd mobile
 npm install
 npx expo start
 ```
 
 Scanner ensuite le QR code affiché avec Expo Go (Android) ou l'appareil photo (iOS).
 
-Vérifications :
+Vérifications (depuis `mobile/`) :
 
 ```bash
 npx expo lint      # lint
@@ -32,7 +45,7 @@ Chaque TP est développé sur sa propre branche, créée depuis le tag de fin du
 | TP1 | Mise en place, composant `TacheCard`, écran d'accueil    | `main`  | `tp1-fin` |
 | TP2 | State des tâches, `FlatList`, navigation Stack + Tab     | `tp2`   | `tp2-fin` |
 
-Les énoncés sont disponibles à la racine (`TP*_Enonce.pdf`).
+Les énoncés sont disponibles dans `enonces/`.
 
 ## Écarts avec les énoncés
 
@@ -45,6 +58,8 @@ Les énoncés ont été écrits pour une ancienne version d'Expo (`App.js`, Reac
 - **Expo Router** pour la navigation au lieu d'une configuration manuelle de React Navigation. Expo Router est construit sur React Navigation (il en embarque les navigateurs native-stack et bottom-tabs) : on retrouve donc bien un Stack Navigator et un Tab Navigator, déclarés via des fichiers `_layout.tsx` plutôt qu'avec `createNativeStackNavigator()` / `createBottomTabNavigator()`.
 
 ### Correspondance consigne → fichier
+
+Les chemins de l'énoncé sont relatifs au projet Expo, donc à `mobile/` dans ce dépôt.
 
 | Consigne de l'énoncé                         | Fichier dans le projet                                                       |
 | -------------------------------------------- | ---------------------------------------------------------------------------- |
