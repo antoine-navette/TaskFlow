@@ -27,6 +27,11 @@ erDiagram
         DATETIME date_creation "NOT NULL, défaut CURRENT_TIMESTAMP"
         INT_UNSIGNED utilisateur_id FK "NOT NULL"
         INT_UNSIGNED categorie_id FK "NULL"
+        DECIMAL_9_6 latitude "NULL (TP5)"
+        DECIMAL_9_6 longitude "NULL (TP5)"
+        VARCHAR_255 adresse "NULL (TP5)"
+        VARCHAR_255 photo_url "NULL (TP5)"
+        DATETIME date_echeance "NULL (TP5)"
     }
 ```
 
@@ -43,3 +48,4 @@ erDiagram
 - `categories.couleur` doit respecter le format `#RRGGBB` (contrainte `CHECK`).
 - `taches.terminee` est un `BOOLEAN`, stocké par MySQL en `TINYINT(1)` (0 ou 1).
 - La colonne `taches.priorite` (`VARCHAR(20)`, défaut `'normale'`) n'est pas dans `schema.sql` : elle est ajoutée par la requête 10 de `requetes.sql` (`ALTER TABLE`), comme demandé par l'énoncé.
+- Les colonnes `latitude`, `longitude`, `adresse`, `photo_url` et `date_echeance` (TP5) sont ajoutées par `tp5.sql` (`ALTER TABLE`). La latitude doit être comprise entre -90 et 90, la longitude entre -180 et 180, et les deux sont renseignées ensemble ou pas du tout (contraintes `CHECK`).

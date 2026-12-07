@@ -1,5 +1,10 @@
+import { mkdirSync } from "node:fs";
+
+import fastifyMultipart from "@fastify/multipart";
+import fastifyStatic from "@fastify/static";
 import fastifySwagger from "@fastify/swagger";
 import fastifySwaggerUi from "@fastify/swagger-ui";
+import fastifyWebsocket from "@fastify/websocket";
 import Fastify, { type FastifyServerOptions } from "fastify";
 import {
   fastifyZodOpenApiPlugin,
@@ -10,8 +15,10 @@ import {
 
 import "./zod.js";
 import { pool } from "./db.js";
+import { DOSSIER_UPLOADS, PREFIXE_UPLOADS, TAILLE_MAX_PHOTO } from "./photos.js";
 import { categoriesRoutes } from "./routes/categories.js";
 import { tachesRoutes } from "./routes/taches.js";
+import { tempsReelRoutes } from "./temps-reel.js";
 import type { ErreurServeur, RequeteInvalide, RouteIntrouvable } from "./schemas/erreur.schema.js";
 
 // Construit l'application (middlewares/plugins, routes, gestion des erreurs) sans la démarrer :
@@ -33,9 +40,20 @@ export function buildApp(options: FastifyServerOptions = {}) {
   // Documentation interactive, pour tester les endpoints depuis le navigateur
   app.register(fastifySwaggerUi, { routePrefix: "/docs" });
 
+  // Envoi de photos en multipart/form-data : un seul fichier, 5 Mo au plus
+  app.register(fastifyMultipart, { limits: { fileSize: TAILLE_MAX_PHOTO, files: 1 } });
+  // Les photos enregistrées sont servies telles quelles : GET /uploads/<fichier>
+  mkdirSync(DOSSIER_UPLOADS, { recursive: true });
+  app.register(fastifyStatic, { root: DOSSIER_UPLOADS, prefix: PREFIXE_UPLOADS });
+
+  // WebSocket (paquet ws) branché sur le serveur HTTP de l'API : même port, chemin /ws
+  // Les clients ne font qu'écouter : un message de plus d'1 Ko ferme la connexion (100 Mo acceptés par défaut)
+  app.register(fastifyWebsocket, { options: { maxPayload: 1024 } });
+
   // Routes
   app.register(tachesRoutes, { prefix: "/api" });
   app.register(categoriesRoutes, { prefix: "/api" });
+  app.register(tempsReelRoutes);
 
   app.setNotFoundHandler(async (request, reply) => {
     return reply.status(404).send({

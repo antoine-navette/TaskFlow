@@ -17,11 +17,17 @@ type TacheRow = RowDataPacket & {
   utilisateur_id: number;
   categorie_id: number | null;
   categorie: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  adresse: string | null;
+  photo_url: string | null;
+  date_echeance: Date | null;
 };
 
 const SELECT_TACHES = `
   SELECT t.id, t.titre, t.description, t.terminee, t.date_creation,
-         t.utilisateur_id, t.categorie_id, c.nom AS categorie
+         t.utilisateur_id, t.categorie_id, c.nom AS categorie,
+         t.latitude, t.longitude, t.adresse, t.photo_url, t.date_echeance
   FROM taches t
   LEFT JOIN categories c ON c.id = t.categorie_id
 `;
@@ -37,6 +43,11 @@ function versTache(row: TacheRow): Tache {
     utilisateur_id: row.utilisateur_id,
     categorie_id: row.categorie_id,
     categorie: row.categorie,
+    latitude: row.latitude,
+    longitude: row.longitude,
+    adresse: row.adresse,
+    photo_url: row.photo_url,
+    date_echeance: row.date_echeance?.toISOString() ?? null,
   };
 }
 
@@ -58,12 +69,27 @@ export async function trouverTache(id: number) {
   return [versTache(row), null] as const;
 }
 
-export async function creerTache(utilisateurId: number, { titre, description, categorie_id }: CreerTache) {
+export async function creerTache(
+  utilisateurId: number,
+  { titre, description, categorie_id, latitude, longitude, adresse, date_echeance }: CreerTache,
+) {
   let insertId: number;
   try {
     const [resultat] = await pool.execute<ResultSetHeader>(
-      "INSERT INTO taches (titre, description, utilisateur_id, categorie_id) VALUES (?, ?, ?, ?)",
-      [titre, description ?? null, utilisateurId, categorie_id ?? null],
+      `INSERT INTO taches (titre, description, utilisateur_id, categorie_id, latitude, longitude, adresse, date_echeance)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        titre,
+        description ?? null,
+        utilisateurId,
+        categorie_id ?? null,
+        latitude ?? null,
+        longitude ?? null,
+        // Une adresse vide (géocodage sans résultat) est enregistrée comme absente
+        adresse || null,
+        // Date JS : mysql2 l'écrit en UTC (timezone "Z" dans db.ts)
+        date_echeance ? new Date(date_echeance) : null,
+      ],
     );
     insertId = resultat.insertId;
   } catch (err) {
@@ -97,6 +123,19 @@ export async function modifierTache(id: number, champs: ModifierTache) {
 
   const [tache] = await trouverTache(id);
   if (!tache) throw new Error(`Tâche ${id} introuvable juste après sa modification`);
+
+  return [tache, null] as const;
+}
+
+export async function modifierPhoto(id: number, photoUrl: string) {
+  const [resultat] = await pool.execute<ResultSetHeader>("UPDATE taches SET photo_url = ? WHERE id = ?", [
+    photoUrl,
+    id,
+  ]);
+  if (resultat.affectedRows === 0) return [null, "TACHE_INTROUVABLE"] as const;
+
+  const [tache] = await trouverTache(id);
+  if (!tache) throw new Error(`Tâche ${id} introuvable juste après l'ajout de sa photo`);
 
   return [tache, null] as const;
 }

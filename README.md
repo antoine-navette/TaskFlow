@@ -12,6 +12,7 @@ TaskFlow/
 ├── api/          ← API REST taskflow-api (TP4)
 ├── database/     ← scripts SQL et schéma de la base (TP3)
 ├── mobile/       ← application Expo / React Native (TP1, TP2…)
+├── reponses/     ← réponses aux questions des TP (TP5)
 └── enonces/      ← énoncés des TP (PDF)
 ```
 
@@ -52,7 +53,7 @@ Prérequis : Docker avec Docker Compose. Pas besoin d'installer MySQL en local.
 docker compose up -d
 ```
 
-Au premier démarrage, MySQL 8.4 crée la base `taskflow` et exécute `database/schema.sql` puis `database/data.sql`. Les données sont conservées dans un volume Docker entre deux redémarrages.
+Au premier démarrage, MySQL 8.4 crée la base `taskflow` et exécute `database/schema.sql`, `database/data.sql` puis `database/tp5.sql` (colonnes ajoutées au TP5). Les données sont conservées dans un volume Docker entre deux redémarrages.
 
 | Paramètre       | Valeur                                         |
 | --------------- | ---------------------------------------------- |
@@ -79,6 +80,12 @@ docker compose exec -T mysql mysql -utaskflow -ptaskflow --default-character-set
 
 Repartir d'une base propre : `docker compose down -v` supprime le volume, et les scripts d'initialisation sont réexécutés au prochain `up`.
 
+Mettre à jour une base créée avant le TP5 sans la vider (à lancer une seule fois) :
+
+```bash
+docker compose exec -T mysql mysql -utaskflow -ptaskflow --default-character-set=utf8mb4 taskflow < database/tp5.sql
+```
+
 ## Lancer l'API
 
 Prérequis : Node.js ≥ 22.13 et la base de données lancée (voir ci-dessus).
@@ -89,7 +96,7 @@ npm install
 npm run dev
 ```
 
-L'API écoute sur le port 3000, sur toutes les interfaces : le téléphone la joint via l'adresse IP de l'ordinateur sur le réseau local. La documentation interactive (Swagger UI) est disponible sur http://localhost:3000/docs.
+L'API écoute sur le port 3000, sur toutes les interfaces : le téléphone la joint via l'adresse IP de l'ordinateur sur le réseau local. La documentation interactive (Swagger UI) est disponible sur http://localhost:3000/docs. Le même port accepte les connexions WebSocket sur `/ws` (temps réel) et sert les photos envoyées sous `/uploads/`.
 
 La configuration est lue dans `.env.example` (valeurs par défaut pour le développement), puis dans `.env` s'il existe (non versionné) : pour changer une valeur, `cp .env.example .env` puis modifier `.env`.
 
@@ -111,6 +118,7 @@ Chaque TP est développé sur sa propre branche, créée depuis le tag de fin du
 | TP2 | State des tâches, `FlatList`, navigation Stack + Tab     | `tp2`   | `tp2-fin` |
 | TP3 | Base MySQL : schéma, données de test, requêtes SQL      | `tp3`   | `tp3-fin` |
 | TP4 | API REST `taskflow-api`, application connectée à l'API  | `tp4`   | `tp4-fin` |
+| TP5 | Lieu, photo, rappel, secousse, temps réel (WebSocket)    | `tp5`   | `tp5-fin` |
 
 Les énoncés sont disponibles dans `enonces/`.
 
@@ -214,3 +222,22 @@ Le professeur a autorisé un autre framework qu'Express. L'API reprend les fichi
 - **Rafraîchissement** : l'accueil et le profil rechargent leurs données à chaque retour sur l'écran (`useFocusEffect`) ; l'accueil peut aussi être rafraîchi en tirant la liste vers le bas.
 - **Formulaire d'ajout** : la catégorie se choisit parmi celles de la base (facultative, un second appui la désélectionne) au lieu d'être saisie librement, et une description facultative peut être ajoutée.
 - **Profil** : les statistiques ne portent que sur les tâches de l'utilisateur 1, à qui l'API attribue les nouvelles tâches en attendant l'authentification (TP6).
+
+### Fonctionnalités connectées (TP5)
+
+Les réponses aux questions de l'énoncé sont dans `reponses/TP5.md`.
+
+| Énoncé                                       | Dans le projet                                                       | Pourquoi                                                                                            |
+| -------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `npm install multer ws`                      | `@fastify/multipart`, `@fastify/websocket`, `@fastify/static`        | Équivalents Fastify (le second s'appuie sur `ws`) ; `@fastify/static` sert le dossier `/uploads`     |
+| Colonnes ajoutées à `taches`                 | `database/tp5.sql` (`ALTER TABLE`)                                    | `schema.sql` reste celui du TP3 ; le script s'exécute aussi sur une base neuve (voir plus haut)      |
+| `src/services/permissions.js`                | `src/services/permissions.ts`                                        | TypeScript                                                                                          |
+| Photo jointe avec `{ uri, name, type }`      | `File` d'`expo-file-system` ajouté au `FormData`                      | Avec le SDK 58, le `fetch` global est celui d'Expo (`expo/fetch`), qui refuse l'objet `{ uri, name, type }` |
+| AsyncStorage                                 | `@react-native-async-storage/async-storage`                         | Installé avec `npx expo install`, comme les autres modules                                          |
+| Champ « échéance »                           | `DateTimePicker` d'`@expo/ui`                                        | Sélecteur recommandé par le SDK 58 (inclus dans Expo Go) ; Android enchaîne un dialogue date puis heure |
+
+- **Lieu (partie 2)** : `POST /api/taches` accepte `latitude`, `longitude` et `adresse` (les deux coordonnées, ou aucune). Le détail affiche l'adresse, les coordonnées et la distance (formule de Haversine, `src/utils/lieu.ts`) dans `src/components/BlocLieu.tsx`. La distance s'affiche d'office si la position est déjà autorisée ; sinon le bouton « Utiliser ma position actuelle » la demande. La mini-carte des captures n'est pas reproduite (elle demanderait une bibliothèque de cartes, et la consigne ne porte que sur l'adresse et la distance).
+- **Photo (partie 3)** : `POST /api/taches/:id/photo` (champ `photo`, JPEG, PNG ou WebP, 5 Mo au plus) renvoie la tâche mise à jour. Le fichier est écrit au fil de l'eau dans `api/uploads/` (non versionné) sous un nom aléatoire, et servi sous `/uploads/`. Une photo remplacée, ou celle d'une tâche supprimée, est effacée du disque. Erreurs : `PHOTO_MANQUANTE` (400), `PHOTO_TROP_LOURDE` (413), `FORMAT_PHOTO_INVALIDE` (415). Côté application, `src/components/BlocPhoto.tsx` (boutons « Prendre » et « Galerie ») et `src/utils/photo.ts` (redimensionnement à 1280 px avec l'API actuelle d'`expo-image-manipulator`, `manipulateAsync` étant dépréciée).
+- **Rappel (partie 4)** : `POST /api/taches` accepte `date_echeance` (date ISO 8601 avec fuseau, enregistrée en UTC). Le rappel est programmé à la création, annulé quand la tâche est terminée ou supprimée, et reprogrammé si elle repasse « à faire ». La permission est demandée quand l'utilisateur choisit une échéance. Le canal Android « rappels » est créé au lancement (`src/app/_layout.tsx`), où `useOuvertureNotification` ouvre le détail de la tâche au toucher, que l'application soit ouverte, en arrière-plan ou fermée. Le détail affiche aussi l'échéance. **Limite connue d'Expo Go SDK 58 sur Android** ([expo/expo#53907](https://github.com/expo/expo/issues/53907), non corrigé) : toute création ou lecture de canal échoue (`NullPointerException` côté natif). L'application l'intercepte et programme alors les rappels sur le canal par défaut, d'importance normale : la notification arrive dans le volet, mais sans bannière. iOS n'a pas de canaux et n'est pas concerné ; un build de développement, qui n'utilise pas le code d'Expo Go, devrait l'éviter (non testé).
+- **Secousse (partie 5)** : `useSecousse` (`src/hooks/useSecousse.ts`) prend un troisième paramètre, `actif` : l'accueil reste monté sous le détail et l'ajout, et l'accéléromètre n'est écouté que lorsqu'il est affiché. Sur Android 12 et plus, des mesures plus rapprochées que toutes les 200 ms demandent la permission `HIGH_SAMPLING_RATE_SENSORS`, déclarée dans `app.json` (prise en compte par un build de développement).
+- **Temps réel (partie 6)** : `@fastify/websocket` (construit sur `ws`) écoute sur `/ws`, sur le même port que l'API (`src/temps-reel.ts`). Chaque création, modification (dont l'ajout d'une photo) ou suppression réussie diffuse `{ "type": "tache_creee" | "tache_modifiee" | "tache_supprimee", "tache": … }` à tous les clients. Dans l'application, `useTempsReel` (`src/hooks/useTempsReel.ts`) se reconnecte avec un délai croissant (1 s, 2 s, 4 s… 30 s au plus) et recharge la liste quand la connexion revient, les événements de la coupure étant perdus. Un événement de tâche terminée ou supprimée annule aussi le rappel programmé sur le téléphone. La route `/ws` n'apparaît pas dans la spec OpenAPI (qui ne décrit pas les WebSocket) ; le type des événements est donc déclaré des deux côtés.

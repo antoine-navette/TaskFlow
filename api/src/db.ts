@@ -9,4 +9,6 @@ export const pool = mysql.createPool({
   uri: env.databaseUrl,
   // MySQL tourne en UTC dans Docker : les DATETIME (sans fuseau) sont lus et écrits en UTC
   timezone: "Z",
+  // Les DECIMAL (latitude, longitude) sont lus comme des nombres JS, et non des chaînes
+  decimalNumbers: true,
 });

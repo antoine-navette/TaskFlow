@@ -17,7 +17,8 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": ["android.permission.HIGH_SAMPLING_RATE_SENSORS"]
     },
     "web": {
       "output": "server",
@@ -35,7 +36,34 @@
       ],
       "expo-image",
       "expo-status-bar",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "TaskFlow utilise votre position pour associer un lieu à une tâche."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "TaskFlow utilise l'appareil photo pour joindre une photo à une tâche.",
+          "photosPermission": "TaskFlow accède à vos photos pour en joindre une à une tâche.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#44445A",
+          "defaultChannel": "rappels"
+        }
+      ],
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "TaskFlow utilise l'accéléromètre pour rafraîchir la liste quand vous secouez le téléphone."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

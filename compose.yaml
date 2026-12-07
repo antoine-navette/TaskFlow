@@ -15,6 +15,7 @@ services:
       # Exécutés au premier démarrage uniquement, par ordre alphabétique (d'où les préfixes)
       - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
       - ./database/data.sql:/docker-entrypoint-initdb.d/02-data.sql:ro
+      - ./database/tp5.sql:/docker-entrypoint-initdb.d/03-tp5.sql:ro
     # En TCP (127.0.0.1) : le serveur temporaire qui exécute les scripts d'init n'écoute pas en TCP,
     # donc le conteneur n'est healthy qu'une fois les tables créées et remplies
     healthcheck:

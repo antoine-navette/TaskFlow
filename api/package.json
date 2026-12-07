@@ -15,8 +15,11 @@
     "test:curl": "bash scripts/tester-api.sh > resultats-tests.txt"
   },
   "dependencies": {
+    "@fastify/multipart": "^10.1.9",
+    "@fastify/static": "^11.0.0",
     "@fastify/swagger": "^9.9.5",
     "@fastify/swagger-ui": "^6.1.5",
+    "@fastify/websocket": "^11.3.8",
     "fastify": "^5.12.8",
     "fastify-zod-openapi": "^5.7.0",
     "mysql2": "^3.26.0",

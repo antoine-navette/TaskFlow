@@ -1,10 +1,14 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text } from "react-native";
 
+import BlocLieu from "@/components/BlocLieu";
+import BlocPhoto from "@/components/BlocPhoto";
 import { Chargement, Erreur } from "@/components/EtatChargement";
 import { getTache, messageErreur, modifierTache, type Tache } from "@/services/api";
+import { annulerRappel, planifierRappel } from "@/services/notifications";
 import { COULEURS } from "@/styles/couleurs";
+import { formaterDateHeure } from "@/utils/date";
 
 type Etat = { statut: "chargement" } | { statut: "erreur"; message: string } | { statut: "succes"; tache: Tache };
 
@@ -49,22 +53,37 @@ export default function DetailScreen() {
 
     // L'API renvoie la tâche telle qu'enregistrée : c'est elle qu'on affiche
     setEtat({ statut: "succes", tache: modifiee });
+
+    // Terminée : plus besoin de rappel. Remise à faire : le rappel est reprogrammé s'il est encore à venir
+    const rappel = modifiee.terminee ? annulerRappel(modifiee.id) : planifierRappel(modifiee);
+    await rappel.catch(() => null);
   }
 
   return (
     <>
-      <Stack.Screen options={{ title: etat.statut === "succes" ? etat.tache.titre : titre }} />
+      <Stack.Screen options={{ title: etat.statut === "succes" ? etat.tache.titre : (titre ?? "Détail") }} />
       {etat.statut === "chargement" && <Chargement />}
       {etat.statut === "erreur" && <Erreur message={etat.message} onReessayer={reessayer} />}
       {etat.statut === "succes" && (
-        <View style={styles.ecran}>
+        <ScrollView style={styles.ecran} contentContainerStyle={styles.contenu}>
           <Text style={styles.titre}>{etat.tache.titre}</Text>
           {etat.tache.description && <Text style={styles.texte}>{etat.tache.description}</Text>}
           <Text style={styles.texte}>Catégorie : {etat.tache.categorie ?? "aucune"}</Text>
           <Text style={styles.texte}>Créée le {new Date(etat.tache.date_creation).toLocaleDateString("fr-FR")}</Text>
+          {etat.tache.date_echeance && (
+            <Text style={styles.texte}>Échéance : {formaterDateHeure(etat.tache.date_echeance)}</Text>
+          )}
           <Text style={{ color: etat.tache.terminee ? "#3BA55C" : COULEURS.muted }}>
             {etat.tache.terminee ? "✓ Terminée" : "○ À faire"}
           </Text>
+          <BlocPhoto
+            tacheId={etat.tache.id}
+            photoUrl={etat.tache.photo_url}
+            onEnvoyee={(tache) => setEtat({ statut: "succes", tache })}
+          />
+          {etat.tache.latitude !== null && etat.tache.longitude !== null && (
+            <BlocLieu latitude={etat.tache.latitude} longitude={etat.tache.longitude} adresse={etat.tache.adresse} />
+          )}
 
           <Pressable
             style={[styles.bouton, envoi && styles.boutonDesactive]}
@@ -80,7 +99,7 @@ export default function DetailScreen() {
           <Pressable onPress={() => router.back()}>
             <Text style={styles.retour}>Retour</Text>
           </Pressable>
-        </View>
+        </ScrollView>
       )}
     </>
   );
@@ -89,9 +108,11 @@ export default function DetailScreen() {
 const styles = StyleSheet.create({
   ecran: {
     flex: 1,
+    backgroundColor: COULEURS.fond,
+  },
+  contenu: {
     gap: 12,
     padding: 16,
-    backgroundColor: COULEURS.fond,
   },
   titre: {
     fontSize: 22,

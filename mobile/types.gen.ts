@@ -258,6 +258,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/taches/{id}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Joindre une photo à une tâche (remplace la précédente) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": components["schemas"]["EnvoiPhoto"];
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Tache"];
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RequeteInvalide"] | components["schemas"]["PhotoManquante"];
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TacheIntrouvable"];
+                    };
+                };
+                /** @description Default Response */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PhotoTropLourde"];
+                    };
+                };
+                /** @description Default Response */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FormatPhotoInvalide"];
+                    };
+                };
+                /** @description Default Response */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErreurServeur"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/categories": {
         parameters: {
             query?: never;
@@ -311,12 +398,23 @@ export interface components {
             titre: string;
             description?: string | null;
             categorie_id?: number | null;
+            latitude?: number | null;
+            longitude?: number | null;
+            adresse?: string | null;
+            date_echeance?: string | null;
         };
         ModifierTache: {
             titre?: string;
             description?: string | null;
             terminee?: boolean;
             categorie_id?: number | null;
+        };
+        EnvoiPhoto: {
+            /**
+             * Format: binary
+             * @description Image JPEG, PNG ou WebP, 5 Mo au plus
+             */
+            photo: string;
         };
         Tache: {
             id: number;
@@ -328,6 +426,11 @@ export interface components {
             utilisateur_id: number;
             categorie_id: number | null;
             categorie: string | null;
+            latitude: number | null;
+            longitude: number | null;
+            adresse: string | null;
+            photo_url: string | null;
+            date_echeance: string | null;
         };
         ErreurServeur: {
             /** @constant */
@@ -347,6 +450,21 @@ export interface components {
         CategorieIntrouvable: {
             /** @constant */
             code: "CATEGORIE_INTROUVABLE";
+            message: string;
+        };
+        PhotoManquante: {
+            /** @constant */
+            code: "PHOTO_MANQUANTE";
+            message: string;
+        };
+        PhotoTropLourde: {
+            /** @constant */
+            code: "PHOTO_TROP_LOURDE";
+            message: string;
+        };
+        FormatPhotoInvalide: {
+            /** @constant */
+            code: "FORMAT_PHOTO_INVALIDE";
             message: string;
         };
         Categorie: {
