@@ -16,6 +16,7 @@ import {
 import "./zod.js";
 import { pool } from "./db.js";
 import { DOSSIER_UPLOADS, PREFIXE_UPLOADS, TAILLE_MAX_PHOTO } from "./photos.js";
+import { authRoutes } from "./routes/auth.js";
 import { categoriesRoutes } from "./routes/categories.js";
 import { tachesRoutes } from "./routes/taches.js";
 import { tempsReelRoutes } from "./temps-reel.js";
@@ -34,6 +35,10 @@ export function buildApp(options: FastifyServerOptions = {}) {
     openapi: {
       openapi: "3.1.0",
       info: { title: "TaskFlow API", version: "1.0.0" },
+      // Toutes les routes exigent un token (sauf inscription et connexion, qui l'indiquent) :
+      // le bouton « Authorize » de /docs l'ajoute aux requêtes de test
+      components: { securitySchemes: { bearerAuth: { type: "http", scheme: "bearer", bearerFormat: "JWT" } } },
+      security: [{ bearerAuth: [] }],
     },
     ...fastifyZodOpenApiTransformers,
   });
@@ -50,7 +55,12 @@ export function buildApp(options: FastifyServerOptions = {}) {
   // Les clients ne font qu'écouter : un message de plus d'1 Ko ferme la connexion (100 Mo acceptés par défaut)
   app.register(fastifyWebsocket, { options: { maxPayload: 1024 } });
 
+  // Remplis par verifierToken sur les routes protégées (déclarés ici pour que Fastify les prévoie sur chaque requête)
+  app.decorateRequest("utilisateurId", 0);
+  app.decorateRequest("expirationToken", null);
+
   // Routes
+  app.register(authRoutes, { prefix: "/api" });
   app.register(tachesRoutes, { prefix: "/api" });
   app.register(categoriesRoutes, { prefix: "/api" });
   app.register(tempsReelRoutes);

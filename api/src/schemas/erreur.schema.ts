@@ -12,9 +12,13 @@ export const categorieIntrouvableSchema = erreurSchema("CATEGORIE_INTROUVABLE", 
 export const photoManquanteSchema = erreurSchema("PHOTO_MANQUANTE", "PhotoManquante");
 export const photoTropLourdeSchema = erreurSchema("PHOTO_TROP_LOURDE", "PhotoTropLourde");
 export const formatPhotoInvalideSchema = erreurSchema("FORMAT_PHOTO_INVALIDE", "FormatPhotoInvalide");
+export const emailDejaUtiliseSchema = erreurSchema("EMAIL_DEJA_UTILISE", "EmailDejaUtilise");
+export const identifiantsInvalidesSchema = erreurSchema("IDENTIFIANTS_INVALIDES", "IdentifiantsInvalides");
+export const nonAuthentifieSchema = erreurSchema("NON_AUTHENTIFIE", "NonAuthentifie");
 export const routeIntrouvableSchema = erreurSchema("ROUTE_INTROUVABLE", "RouteIntrouvable");
 export const erreurServeurSchema = erreurSchema("ERREUR_SERVEUR", "ErreurServeur");
 
 export type RequeteInvalide = z.output<typeof requeteInvalideSchema>;
+export type NonAuthentifie = z.output<typeof nonAuthentifieSchema>;
 export type RouteIntrouvable = z.output<typeof routeIntrouvableSchema>;
 export type ErreurServeur = z.output<typeof erreurServeurSchema>;

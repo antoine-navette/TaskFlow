@@ -100,6 +100,14 @@ export default function AccueilScreen() {
     setRafraichissement(false);
   }
 
+  // Une suppression est définitive (la photo est effacée aussi) : elle est confirmée avant d'être envoyée
+  function confirmerSuppression(tache: Tache) {
+    Alert.alert("Supprimer la tâche", `« ${tache.titre} » sera définitivement supprimée.`, [
+      { text: "Annuler", style: "cancel" },
+      { text: "Supprimer", style: "destructive", onPress: () => void supprimer(tache.id) },
+    ]);
+  }
+
   async function supprimer(id: number) {
     const code = await supprimerTache(id);
     // Tâche supprimée (ou déjà absente) : son rappel ne doit plus sonner
@@ -134,7 +142,7 @@ export default function AccueilScreen() {
                 params: { id: item.id, titre: item.titre },
               })
             }
-            onSupprimer={() => supprimer(item.id)}
+            onSupprimer={() => confirmerSuppression(item)}
           />
         )}
         ListEmptyComponent={<Text style={styles.vide}>Aucune tâche pour le moment.</Text>}

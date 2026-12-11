@@ -13,39 +13,18 @@ import { signalerRefus } from "@/services/permissions";
 const CANAL = "rappels";
 const UNE_HEURE = 60 * 60 * 1000;
 
-// DIAGNOSTIC (temporaire) : logs des rappels, à retirer une fois le problème trouvé
-function log(...args: unknown[]) {
-  console.log("[rappels]", ...args);
-}
-
-async function logRappelsEnAttente() {
-  const programmes = await Notifications.getAllScheduledNotificationsAsync();
-  log(
-    `${programmes.length} rappel(s) en attente :`,
-    programmes.map((n) => ({ id: n.identifier, titre: n.content.title, declencheur: n.trigger })),
-  );
-}
-
-// DIAGNOSTIC : réception d'une notification pendant que l'application est ouverte
-Notifications.addNotificationReceivedListener((notification) => {
-  log("notification reçue (application ouverte) :", notification.request.content.title);
-});
-
 function cle(tacheId: number) {
   return `rappel:${tacheId}`;
 }
 
 // Une notification qui arrive pendant que l'application est ouverte est quand même affichée
 Notifications.setNotificationHandler({
-  handleNotification: async (notification) => {
-    log("handler appelé pour :", notification.request.content.title);
-    return {
-      shouldShowBanner: true,
-      shouldShowList: true,
-      shouldPlaySound: true,
-      shouldSetBadge: false,
-    };
-  },
+  handleNotification: async () => ({
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: true,
+    shouldSetBadge: false,
+  }),
 });
 
 // Android : les notifications passent par un canal, que l'utilisateur peut régler (ou couper) dans les réglages.
@@ -54,8 +33,6 @@ Notifications.setNotificationHandler({
 let canal: string | undefined;
 
 export async function configurerNotifications() {
-  log("permission au lancement :", await Notifications.getPermissionsAsync());
-  await logRappelsEnAttente().catch((err: unknown) => log("lecture des rappels en attente impossible :", err));
   if (Platform.OS !== "android") return;
   try {
     await Notifications.setNotificationChannelAsync(CANAL, {
@@ -69,15 +46,12 @@ export async function configurerNotifications() {
   }
   const existant = await Notifications.getNotificationChannelAsync(CANAL).catch(() => null);
   canal = existant ? CANAL : undefined;
-  log("canal utilisé :", canal ?? "aucun (canal par défaut)");
   if (!canal) console.warn("Canal « rappels » indisponible : les rappels utiliseront le canal par défaut.");
 }
 
 // Demandée quand l'utilisateur choisit une échéance, c'est-à-dire quand un rappel devient utile
 export async function demanderPermissionNotifications() {
-  const reponse = await Notifications.requestPermissionsAsync();
-  log("demande de permission :", reponse);
-  const { granted, canAskAgain } = reponse;
+  const { granted, canAskAgain } = await Notifications.requestPermissionsAsync();
   if (!granted) signalerRefus("Notifications refusées", "Aucun rappel ne sera envoyé avant l'échéance.", canAskAgain);
   return granted;
 }
@@ -91,18 +65,11 @@ export function heureRappel(dateEcheance: Date | string | null) {
 
 // Programme le rappel d'une tâche et renvoie son identifiant (null si aucun rappel n'a été programmé)
 export async function planifierRappel(tache: Tache) {
-  log(`planifierRappel tâche ${tache.id}, échéance reçue de l'API :`, tache.date_echeance);
   const rappel = heureRappel(tache.date_echeance);
-  if (!rappel) {
-    log("pas de rappel : pas d'échéance, ou échéance dans moins d'1 h");
-    return null;
-  }
+  if (!rappel) return null;
   // Pas de nouvelle demande ici : sans permission (refusée au choix de l'échéance), pas de rappel
   const permission = await Notifications.getPermissionsAsync();
-  if (!permission.granted) {
-    log("pas de rappel : permission non accordée", permission);
-    return null;
-  }
+  if (!permission.granted) return null;
 
   // Un seul rappel par tâche : l'éventuel précédent est remplacé
   await annulerRappel(tache.id);
@@ -115,8 +82,6 @@ export async function planifierRappel(tache: Tache) {
     trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: rappel, channelId: canal },
   });
   await AsyncStorage.setItem(cle(tache.id), identifiant);
-  log(`rappel programmé : id ${identifiant}, le ${rappel.toLocaleString("fr-FR")}, canal ${canal ?? "par défaut"}`);
-  await logRappelsEnAttente();
   return identifiant;
 }
 
@@ -124,7 +89,13 @@ export async function planifierRappel(tache: Tache) {
 export async function annulerRappel(tacheId: number) {
   const identifiant = await AsyncStorage.getItem(cle(tacheId));
   if (!identifiant) return;
-  log(`annulation du rappel ${identifiant} (tâche ${tacheId})`);
   await Notifications.cancelScheduledNotificationAsync(identifiant);
   await AsyncStorage.removeItem(cle(tacheId));
+}
+
+// À la déconnexion : les rappels des tâches de l'utilisateur ne doivent pas sonner pour le suivant
+export async function annulerTousLesRappels() {
+  await Notifications.cancelAllScheduledNotificationsAsync();
+  const cles = (await AsyncStorage.getAllKeys()).filter((cleStockee) => cleStockee.startsWith("rappel:"));
+  await AsyncStorage.multiRemove(cles);
 }

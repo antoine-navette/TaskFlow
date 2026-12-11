@@ -5,7 +5,51 @@
     "version": "1.0.0"
   },
   "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
     "schemas": {
+      "Inscription": {
+        "type": "object",
+        "properties": {
+          "nom": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "email": {
+            "type": "string"
+          },
+          "mot_de_passe": {
+            "type": "string",
+            "minLength": 8
+          }
+        },
+        "required": [
+          "nom",
+          "email",
+          "mot_de_passe"
+        ]
+      },
+      "Connexion": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "mot_de_passe": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "mot_de_passe"
+        ]
+      },
       "CreerTache": {
         "type": "object",
         "properties": {
@@ -138,6 +182,112 @@
           }
         }
       },
+      "Session": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "utilisateur": {
+            "$ref": "#/components/schemas/Utilisateur"
+          }
+        },
+        "required": [
+          "token",
+          "utilisateur"
+        ],
+        "additionalProperties": false
+      },
+      "Utilisateur": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "nom": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nom",
+          "email"
+        ],
+        "additionalProperties": false
+      },
+      "RequeteInvalide": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "const": "REQUETE_INVALIDE"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "additionalProperties": false
+      },
+      "EmailDejaUtilise": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "const": "EMAIL_DEJA_UTILISE"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "additionalProperties": false
+      },
+      "ErreurServeur": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "const": "ERREUR_SERVEUR"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "additionalProperties": false
+      },
+      "IdentifiantsInvalides": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "const": "IDENTIFIANTS_INVALIDES"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "additionalProperties": false
+      },
       "Tache": {
         "type": "object",
         "properties": {
@@ -240,29 +390,12 @@
         ],
         "additionalProperties": false
       },
-      "ErreurServeur": {
+      "NonAuthentifie": {
         "type": "object",
         "properties": {
           "code": {
             "type": "string",
-            "const": "ERREUR_SERVEUR"
-          },
-          "message": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "code",
-          "message"
-        ],
-        "additionalProperties": false
-      },
-      "RequeteInvalide": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "const": "REQUETE_INVALIDE"
+            "const": "NON_AUTHENTIFIE"
           },
           "message": {
             "type": "string"
@@ -384,6 +517,128 @@
     }
   },
   "paths": {
+    "/api/inscription": {
+      "post": {
+        "summary": "Créer un compte (mot de passe haché avec bcrypt)",
+        "tags": [
+          "Authentification"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Inscription"
+              }
+            }
+          }
+        },
+        "security": [],
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequeteInvalide"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailDejaUtilise"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurServeur"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/connexion": {
+      "post": {
+        "summary": "Se connecter : renvoie un token JWT valable 2 h",
+        "tags": [
+          "Authentification"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Connexion"
+              }
+            }
+          }
+        },
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequeteInvalide"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdentifiantsInvalides"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErreurServeur"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/taches": {
       "get": {
         "summary": "Lister les tâches, avec le nom de leur catégorie",
@@ -400,6 +655,16 @@
                   "items": {
                     "$ref": "#/components/schemas/Tache"
                   }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NonAuthentifie"
                 }
               }
             }
@@ -459,6 +724,16 @@
               }
             }
           },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NonAuthentifie"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Default Response",
             "content": {
@@ -507,6 +782,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RequeteInvalide"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NonAuthentifie"
                 }
               }
             }
@@ -588,6 +873,16 @@
               }
             }
           },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NonAuthentifie"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Default Response",
             "content": {
@@ -644,6 +939,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RequeteInvalide"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NonAuthentifie"
                 }
               }
             }
@@ -727,6 +1032,16 @@
               }
             }
           },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NonAuthentifie"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Default Response",
             "content": {
@@ -790,6 +1105,16 @@
               }
             }
           },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NonAuthentifie"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Default Response",
             "content": {
@@ -803,5 +1128,10 @@
         }
       }
     }
-  }
+  },
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ]
 }

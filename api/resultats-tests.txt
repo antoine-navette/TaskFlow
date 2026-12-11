@@ -1,5 +1,81 @@
-### GET /api/taches renvoie la liste complète avec le nom de la catégorie (JOIN)
-$ curl http://localhost:3000/api/taches
+=============== Authentification (TP6) ===============
+
+### POST /api/connexion avec un mauvais mot de passe renvoie 401
+$ curl -X POST -H 'Content-Type: application/json' -d '{"email":"antoine@example.com","mot_de_passe":"mauvais"}' http://127.0.0.1:3100/api/connexion
+→ HTTP 401
+{
+  "code": "IDENTIFIANTS_INVALIDES",
+  "message": "Email ou mot de passe incorrect"
+}
+
+### POST /api/connexion avec un email inconnu renvoie la même 401
+$ curl -X POST -H 'Content-Type: application/json' -d '{"email":"inconnu@example.com","mot_de_passe":"mauvais"}' http://127.0.0.1:3100/api/connexion
+→ HTTP 401
+{
+  "code": "IDENTIFIANTS_INVALIDES",
+  "message": "Email ou mot de passe incorrect"
+}
+
+### POST /api/inscription avec un email déjà utilisé renvoie 409
+$ curl -X POST -H 'Content-Type: application/json' -d '{"nom":"Antoine","email":"antoine@example.com","mot_de_passe":"nouveau-mot-de-passe"}' http://127.0.0.1:3100/api/inscription
+→ HTTP 409
+{
+  "code": "EMAIL_DEJA_UTILISE",
+  "message": "Un compte existe déjà avec cet email"
+}
+
+### POST /api/connexion renvoie un token (Antoine)
+$ curl -X POST -H 'Content-Type: application/json' -d '{"email":"antoine@example.com","mot_de_passe":"antoine123"}' http://127.0.0.1:3100/api/connexion
+→ HTTP 200
+{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3OTY5NzkyODIsImV4cCI6MTc5Njk4NjQ4Miwic3ViIjoiMSJ9.RCsic1EQBdwb8zOj0zW1843Md4QfX-LfPrY83MGQS-4",
+  "utilisateur": {
+    "id": 1,
+    "nom": "Antoine Navette",
+    "email": "antoine@example.com"
+  }
+}
+
+### POST /api/connexion renvoie un token (Camille)
+$ curl -X POST -H 'Content-Type: application/json' -d '{"email":"camille@example.com","mot_de_passe":"camille123"}' http://127.0.0.1:3100/api/connexion
+→ HTTP 200
+{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3OTY5NzkyODIsImV4cCI6MTc5Njk4NjQ4Miwic3ViIjoiMiJ9.bESNIkgHfiWSavrAuomEqiIc5QGzbaOjmncQaTaIgVQ",
+  "utilisateur": {
+    "id": 2,
+    "nom": "Camille Martin",
+    "email": "camille@example.com"
+  }
+}
+
+### GET /api/taches sans token renvoie 401
+$ curl http://127.0.0.1:3100/api/taches
+→ HTTP 401
+{
+  "code": "NON_AUTHENTIFIE",
+  "message": "Connexion requise"
+}
+
+### GET /api/taches avec un token modifié (sub changé) renvoie 401 : la signature ne correspond plus
+$ curl -H 'Authorization: Bearer $TOKEN_MODIFIE' http://127.0.0.1:3100/api/taches
+→ HTTP 401
+{
+  "code": "NON_AUTHENTIFIE",
+  "message": "Connexion requise"
+}
+
+### GET /api/taches sans le préfixe Bearer renvoie 401
+$ curl -H 'Authorization: $TOKEN' http://127.0.0.1:3100/api/taches
+→ HTTP 401
+{
+  "code": "NON_AUTHENTIFIE",
+  "message": "Connexion requise"
+}
+
+=============== Tâches d'Antoine (TP4, avec token) ===============
+
+### GET /api/taches renvoie les tâches de l'utilisateur connecté avec le nom de la catégorie (JOIN)
+$ curl -H 'Authorization: Bearer $TOKEN' http://127.0.0.1:3100/api/taches
 → HTTP 200
 [
   {
@@ -10,7 +86,12 @@ $ curl http://localhost:3000/api/taches
     "date_creation": "2026-11-29T14:00:00.000Z",
     "utilisateur_id": 1,
     "categorie_id": 4,
-    "categorie": "QA"
+    "categorie": "QA",
+    "latitude": null,
+    "longitude": null,
+    "adresse": null,
+    "photo_url": null,
+    "date_echeance": null
   },
   {
     "id": 11,
@@ -20,17 +101,12 @@ $ curl http://localhost:3000/api/taches
     "date_creation": "2026-11-27T11:30:00.000Z",
     "utilisateur_id": 1,
     "categorie_id": 2,
-    "categorie": "Dev"
-  },
-  {
-    "id": 10,
-    "titre": "Icônes de l'application",
-    "description": null,
-    "terminee": false,
-    "date_creation": "2026-11-25T17:05:00.000Z",
-    "utilisateur_id": 2,
-    "categorie_id": 1,
-    "categorie": "Design"
+    "categorie": "Dev",
+    "latitude": null,
+    "longitude": null,
+    "adresse": null,
+    "photo_url": null,
+    "date_echeance": null
   },
   {
     "id": 9,
@@ -40,17 +116,12 @@ $ curl http://localhost:3000/api/taches
     "date_creation": "2026-11-23T09:40:00.000Z",
     "utilisateur_id": 1,
     "categorie_id": 3,
-    "categorie": "Setup"
-  },
-  {
-    "id": 8,
-    "titre": "Écran de détail",
-    "description": "Afficher le détail d'une tâche sélectionnée.",
-    "terminee": false,
-    "date_creation": "2026-11-16T15:25:00.000Z",
-    "utilisateur_id": 2,
-    "categorie_id": 2,
-    "categorie": "Dev"
+    "categorie": "Setup",
+    "latitude": null,
+    "longitude": null,
+    "adresse": null,
+    "photo_url": null,
+    "date_echeance": null
   },
   {
     "id": 7,
@@ -60,27 +131,12 @@ $ curl http://localhost:3000/api/taches
     "date_creation": "2026-11-12T10:00:00.000Z",
     "utilisateur_id": 1,
     "categorie_id": 2,
-    "categorie": "Dev"
-  },
-  {
-    "id": 6,
-    "titre": "Choisir la palette de couleurs",
-    "description": "Définir les couleurs de l'application dans couleurs.ts.",
-    "terminee": true,
-    "date_creation": "2026-11-09T13:10:00.000Z",
-    "utilisateur_id": 2,
-    "categorie_id": 1,
-    "categorie": "Design"
-  },
-  {
-    "id": 5,
-    "titre": "Tester sur téléphone",
-    "description": null,
-    "terminee": true,
-    "date_creation": "2026-11-07T08:20:00.000Z",
-    "utilisateur_id": 2,
-    "categorie_id": 4,
-    "categorie": "QA"
+    "categorie": "Dev",
+    "latitude": null,
+    "longitude": null,
+    "adresse": null,
+    "photo_url": null,
+    "date_echeance": null
   },
   {
     "id": 4,
@@ -90,7 +146,12 @@ $ curl http://localhost:3000/api/taches
     "date_creation": "2026-11-06T16:45:00.000Z",
     "utilisateur_id": 1,
     "categorie_id": 2,
-    "categorie": "Dev"
+    "categorie": "Dev",
+    "latitude": null,
+    "longitude": null,
+    "adresse": null,
+    "photo_url": null,
+    "date_echeance": null
   },
   {
     "id": 3,
@@ -100,17 +161,12 @@ $ curl http://localhost:3000/api/taches
     "date_creation": "2026-11-05T11:00:00.000Z",
     "utilisateur_id": 1,
     "categorie_id": 2,
-    "categorie": "Dev"
-  },
-  {
-    "id": 2,
-    "titre": "Créer la maquette",
-    "description": "Maquetter les écrans principaux de TaskFlow.",
-    "terminee": true,
-    "date_creation": "2026-11-04T10:30:00.000Z",
-    "utilisateur_id": 2,
-    "categorie_id": 1,
-    "categorie": "Design"
+    "categorie": "Dev",
+    "latitude": null,
+    "longitude": null,
+    "adresse": null,
+    "photo_url": null,
+    "date_echeance": null
   },
   {
     "id": 1,
@@ -120,12 +176,17 @@ $ curl http://localhost:3000/api/taches
     "date_creation": "2026-11-04T09:15:00.000Z",
     "utilisateur_id": 1,
     "categorie_id": 3,
-    "categorie": "Setup"
+    "categorie": "Setup",
+    "latitude": null,
+    "longitude": null,
+    "adresse": null,
+    "photo_url": null,
+    "date_echeance": null
   }
 ]
 
 ### GET /api/taches/:id renvoie le détail d'une tâche
-$ curl http://localhost:3000/api/taches/1
+$ curl -H 'Authorization: Bearer $TOKEN' http://127.0.0.1:3100/api/taches/1
 → HTTP 200
 {
   "id": 1,
@@ -135,11 +196,16 @@ $ curl http://localhost:3000/api/taches/1
   "date_creation": "2026-11-04T09:15:00.000Z",
   "utilisateur_id": 1,
   "categorie_id": 3,
-  "categorie": "Setup"
+  "categorie": "Setup",
+  "latitude": null,
+  "longitude": null,
+  "adresse": null,
+  "photo_url": null,
+  "date_echeance": null
 }
 
 ### GET /api/taches/:id renvoie 404 pour un id inexistant
-$ curl http://localhost:3000/api/taches/9999
+$ curl -H 'Authorization: Bearer $TOKEN' http://127.0.0.1:3100/api/taches/9999
 → HTTP 404
 {
   "code": "TACHE_INTROUVABLE",
@@ -147,21 +213,26 @@ $ curl http://localhost:3000/api/taches/9999
 }
 
 ### POST /api/taches crée une tâche et renvoie un code 201
-$ curl -X POST -H 'Content-Type: application/json' -d '{"titre":"Tester l API avec curl","categorie_id":2}' http://localhost:3000/api/taches
+$ curl -X POST -H 'Authorization: Bearer $TOKEN' -H 'Content-Type: application/json' -d '{"titre":"Tester l API avec curl","categorie_id":2}' http://127.0.0.1:3100/api/taches
 → HTTP 201
 {
   "id": 13,
   "titre": "Tester l API avec curl",
   "description": null,
   "terminee": false,
-  "date_creation": "2026-11-30T10:51:38.000Z",
+  "date_creation": "2026-12-11T08:54:43.000Z",
   "utilisateur_id": 1,
   "categorie_id": 2,
-  "categorie": "Dev"
+  "categorie": "Dev",
+  "latitude": null,
+  "longitude": null,
+  "adresse": null,
+  "photo_url": null,
+  "date_echeance": null
 }
 
 ### POST /api/taches sans titre renvoie un code 400
-$ curl -X POST -H 'Content-Type: application/json' -d '{"categorie_id":2}' http://localhost:3000/api/taches
+$ curl -X POST -H 'Authorization: Bearer $TOKEN' -H 'Content-Type: application/json' -d '{"categorie_id":2}' http://127.0.0.1:3100/api/taches
 → HTTP 400
 {
   "code": "REQUETE_INVALIDE",
@@ -169,21 +240,26 @@ $ curl -X POST -H 'Content-Type: application/json' -d '{"categorie_id":2}' http:
 }
 
 ### PUT /api/taches/:id met à jour le champ terminee
-$ curl -X PUT -H 'Content-Type: application/json' -d '{"terminee":true}' http://localhost:3000/api/taches/13
+$ curl -X PUT -H 'Authorization: Bearer $TOKEN' -H 'Content-Type: application/json' -d '{"terminee":true}' http://127.0.0.1:3100/api/taches/13
 → HTTP 200
 {
   "id": 13,
   "titre": "Tester l API avec curl",
   "description": null,
   "terminee": true,
-  "date_creation": "2026-11-30T10:51:38.000Z",
+  "date_creation": "2026-12-11T08:54:43.000Z",
   "utilisateur_id": 1,
   "categorie_id": 2,
-  "categorie": "Dev"
+  "categorie": "Dev",
+  "latitude": null,
+  "longitude": null,
+  "adresse": null,
+  "photo_url": null,
+  "date_echeance": null
 }
 
 ### PUT /api/taches/:id renvoie 404 pour un id inexistant
-$ curl -X PUT -H 'Content-Type: application/json' -d '{"terminee":true}' http://localhost:3000/api/taches/9999
+$ curl -X PUT -H 'Authorization: Bearer $TOKEN' -H 'Content-Type: application/json' -d '{"terminee":true}' http://127.0.0.1:3100/api/taches/9999
 → HTTP 404
 {
   "code": "TACHE_INTROUVABLE",
@@ -191,14 +267,59 @@ $ curl -X PUT -H 'Content-Type: application/json' -d '{"terminee":true}' http://
 }
 
 ### DELETE /api/taches/:id supprime la tâche (204, sans contenu)
-$ curl -X DELETE http://localhost:3000/api/taches/13
+$ curl -X DELETE -H 'Authorization: Bearer $TOKEN' http://127.0.0.1:3100/api/taches/13
 → HTTP 204
 
 ### GET /api/taches/:id après suppression : la tâche n'existe plus (404)
-$ curl http://localhost:3000/api/taches/13
+$ curl -H 'Authorization: Bearer $TOKEN' http://127.0.0.1:3100/api/taches/13
 → HTTP 404
 {
   "code": "TACHE_INTROUVABLE",
   "message": "Tâche introuvable"
+}
+
+=============== Isolement entre utilisateurs (TP6) ===============
+
+### GET /api/taches/2 : tâche de Camille, introuvable pour Antoine (404)
+$ curl -H 'Authorization: Bearer $TOKEN' http://127.0.0.1:3100/api/taches/2
+→ HTTP 404
+{
+  "code": "TACHE_INTROUVABLE",
+  "message": "Tâche introuvable"
+}
+
+### PUT /api/taches/1 : Camille ne peut pas modifier une tâche d'Antoine (404)
+$ curl -X PUT -H 'Authorization: Bearer $TOKEN_CAMILLE' -H 'Content-Type: application/json' -d '{"titre":"Piraté"}' http://127.0.0.1:3100/api/taches/1
+→ HTTP 404
+{
+  "code": "TACHE_INTROUVABLE",
+  "message": "Tâche introuvable"
+}
+
+### DELETE /api/taches/1 : Camille ne peut pas la supprimer non plus (404)
+$ curl -X DELETE -H 'Authorization: Bearer $TOKEN_CAMILLE' http://127.0.0.1:3100/api/taches/1
+→ HTTP 404
+{
+  "code": "TACHE_INTROUVABLE",
+  "message": "Tâche introuvable"
+}
+
+### GET /api/taches/1 : la tâche d'Antoine est intacte
+$ curl -H 'Authorization: Bearer $TOKEN' http://127.0.0.1:3100/api/taches/1
+→ HTTP 200
+{
+  "id": 1,
+  "titre": "Installer Expo",
+  "description": "Créer le projet avec create-expo-app et le lancer dans Expo Go.",
+  "terminee": true,
+  "date_creation": "2026-11-04T09:15:00.000Z",
+  "utilisateur_id": 1,
+  "categorie_id": 3,
+  "categorie": "Setup",
+  "latitude": null,
+  "longitude": null,
+  "adresse": null,
+  "photo_url": null,
+  "date_echeance": null
 }
 

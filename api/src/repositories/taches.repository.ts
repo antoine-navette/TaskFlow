@@ -7,6 +7,8 @@ import type { CreerTache, ModifierTache, Tache } from "../schemas/tache.schema.j
 // jamais par concaténation dans le SQL.
 // Les cas prévus (tâche ou catégorie introuvable) sont renvoyés sous forme de tuple [résultat, code d'erreur] ;
 // seules les erreurs imprévues (base injoignable…) sont levées, et finissent en 500.
+// Chaque fonction reçoit l'utilisateur connecté et ne touche qu'à ses tâches : celle d'un autre utilisateur
+// est traitée comme introuvable, sans révéler qu'elle existe.
 
 type TacheRow = RowDataPacket & {
   id: number;
@@ -56,13 +58,19 @@ function estCategorieIntrouvable(err: unknown): boolean {
   return err instanceof Error && "code" in err && err.code === "ER_NO_REFERENCED_ROW_2";
 }
 
-export async function listerTaches() {
-  const [rows] = await pool.execute<TacheRow[]>(`${SELECT_TACHES} ORDER BY t.date_creation DESC, t.id DESC`);
+export async function listerTaches(utilisateurId: number) {
+  const [rows] = await pool.execute<TacheRow[]>(
+    `${SELECT_TACHES} WHERE t.utilisateur_id = ? ORDER BY t.date_creation DESC, t.id DESC`,
+    [utilisateurId],
+  );
   return rows.map(versTache);
 }
 
-export async function trouverTache(id: number) {
-  const [rows] = await pool.execute<TacheRow[]>(`${SELECT_TACHES} WHERE t.id = ?`, [id]);
+export async function trouverTache(utilisateurId: number, id: number) {
+  const [rows] = await pool.execute<TacheRow[]>(`${SELECT_TACHES} WHERE t.id = ? AND t.utilisateur_id = ?`, [
+    id,
+    utilisateurId,
+  ]);
   const row = rows[0];
   if (!row) return [null, "TACHE_INTROUVABLE"] as const;
 
@@ -97,54 +105,59 @@ export async function creerTache(
     throw err;
   }
 
-  const [tache] = await trouverTache(insertId);
+  const [tache] = await trouverTache(utilisateurId, insertId);
   if (!tache) throw new Error(`Tâche ${insertId} introuvable juste après sa création`);
 
   return [tache, null] as const;
 }
 
 // Les champs absents gardent leur valeur actuelle : une seule requête UPDATE fixe, sans SQL construit dynamiquement
-export async function modifierTache(id: number, champs: ModifierTache) {
-  const [actuelle, code] = await trouverTache(id);
+export async function modifierTache(utilisateurId: number, id: number, champs: ModifierTache) {
+  const [actuelle, code] = await trouverTache(utilisateurId, id);
   if (code) return [null, code] as const;
 
   try {
-    await pool.execute("UPDATE taches SET titre = ?, description = ?, terminee = ?, categorie_id = ? WHERE id = ?", [
-      champs.titre ?? actuelle.titre,
-      champs.description !== undefined ? champs.description : actuelle.description,
-      champs.terminee ?? actuelle.terminee,
-      champs.categorie_id !== undefined ? champs.categorie_id : actuelle.categorie_id,
-      id,
-    ]);
+    await pool.execute(
+      `UPDATE taches SET titre = ?, description = ?, terminee = ?, categorie_id = ?
+       WHERE id = ? AND utilisateur_id = ?`,
+      [
+        champs.titre ?? actuelle.titre,
+        champs.description !== undefined ? champs.description : actuelle.description,
+        champs.terminee ?? actuelle.terminee,
+        champs.categorie_id !== undefined ? champs.categorie_id : actuelle.categorie_id,
+        id,
+        utilisateurId,
+      ],
+    );
   } catch (err) {
     if (estCategorieIntrouvable(err)) return [null, "CATEGORIE_INTROUVABLE"] as const;
     throw err;
   }
 
-  const [tache] = await trouverTache(id);
+  const [tache] = await trouverTache(utilisateurId, id);
   if (!tache) throw new Error(`Tâche ${id} introuvable juste après sa modification`);
 
   return [tache, null] as const;
 }
 
-export async function modifierPhoto(id: number, photoUrl: string) {
-  const [resultat] = await pool.execute<ResultSetHeader>("UPDATE taches SET photo_url = ? WHERE id = ?", [
-    photoUrl,
-    id,
-  ]);
+export async function modifierPhoto(utilisateurId: number, id: number, photoUrl: string) {
+  const [resultat] = await pool.execute<ResultSetHeader>(
+    "UPDATE taches SET photo_url = ? WHERE id = ? AND utilisateur_id = ?",
+    [photoUrl, id, utilisateurId],
+  );
   if (resultat.affectedRows === 0) return [null, "TACHE_INTROUVABLE"] as const;
 
-  const [tache] = await trouverTache(id);
+  const [tache] = await trouverTache(utilisateurId, id);
   if (!tache) throw new Error(`Tâche ${id} introuvable juste après l'ajout de sa photo`);
 
   return [tache, null] as const;
 }
 
-export async function supprimerTache(id: number) {
-  const [tache, code] = await trouverTache(id);
+export async function supprimerTache(utilisateurId: number, id: number) {
+  const [tache, code] = await trouverTache(utilisateurId, id);
   if (code) return [null, code] as const;
 
-  await pool.execute("DELETE FROM taches WHERE id = ?", [id]);
+  await pool.execute("DELETE FROM taches WHERE id = ? AND utilisateur_id = ?", [id, utilisateurId]);
 
   return [tache, null] as const;
 }

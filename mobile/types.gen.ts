@@ -4,6 +4,140 @@
  */
 
 export interface paths {
+    "/api/inscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Créer un compte (mot de passe haché avec bcrypt) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Inscription"];
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Session"];
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RequeteInvalide"];
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmailDejaUtilise"];
+                    };
+                };
+                /** @description Default Response */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErreurServeur"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/connexion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Se connecter : renvoie un token JWT valable 2 h */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["Connexion"];
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Session"];
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RequeteInvalide"];
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["IdentifiantsInvalides"];
+                    };
+                };
+                /** @description Default Response */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErreurServeur"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/taches": {
         parameters: {
             query?: never;
@@ -28,6 +162,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["Tache"][];
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NonAuthentifie"];
                     };
                 };
                 /** @description Default Response */
@@ -72,6 +215,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["RequeteInvalide"] | components["schemas"]["CategorieIntrouvable"];
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NonAuthentifie"];
                     };
                 };
                 /** @description Default Response */
@@ -129,6 +281,15 @@ export interface paths {
                     };
                 };
                 /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NonAuthentifie"];
+                    };
+                };
+                /** @description Default Response */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -183,6 +344,15 @@ export interface paths {
                     };
                 };
                 /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NonAuthentifie"];
+                    };
+                };
+                /** @description Default Response */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -231,6 +401,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["RequeteInvalide"];
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NonAuthentifie"];
                     };
                 };
                 /** @description Default Response */
@@ -299,6 +478,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["RequeteInvalide"] | components["schemas"]["PhotoManquante"];
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NonAuthentifie"];
                     };
                 };
                 /** @description Default Response */
@@ -372,6 +560,15 @@ export interface paths {
                     };
                 };
                 /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NonAuthentifie"];
+                    };
+                };
+                /** @description Default Response */
                 500: {
                     headers: {
                         [name: string]: unknown;
@@ -394,6 +591,15 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Inscription: {
+            nom: string;
+            email: string;
+            mot_de_passe: string;
+        };
+        Connexion: {
+            email: string;
+            mot_de_passe: string;
+        };
         CreerTache: {
             titre: string;
             description?: string | null;
@@ -416,6 +622,35 @@ export interface components {
              */
             photo: string;
         };
+        Session: {
+            token: string;
+            utilisateur: components["schemas"]["Utilisateur"];
+        };
+        Utilisateur: {
+            id: number;
+            nom: string;
+            email: string;
+        };
+        RequeteInvalide: {
+            /** @constant */
+            code: "REQUETE_INVALIDE";
+            message: string;
+        };
+        EmailDejaUtilise: {
+            /** @constant */
+            code: "EMAIL_DEJA_UTILISE";
+            message: string;
+        };
+        ErreurServeur: {
+            /** @constant */
+            code: "ERREUR_SERVEUR";
+            message: string;
+        };
+        IdentifiantsInvalides: {
+            /** @constant */
+            code: "IDENTIFIANTS_INVALIDES";
+            message: string;
+        };
         Tache: {
             id: number;
             titre: string;
@@ -432,14 +667,9 @@ export interface components {
             photo_url: string | null;
             date_echeance: string | null;
         };
-        ErreurServeur: {
+        NonAuthentifie: {
             /** @constant */
-            code: "ERREUR_SERVEUR";
-            message: string;
-        };
-        RequeteInvalide: {
-            /** @constant */
-            code: "REQUETE_INVALIDE";
+            code: "NON_AUTHENTIFIE";
             message: string;
         };
         TacheIntrouvable: {

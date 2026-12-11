@@ -2,6 +2,7 @@ import type { FastifyPluginAsync } from "fastify";
 import type { FastifyZodOpenApiSchema, FastifyZodOpenApiTypeProvider } from "fastify-zod-openapi";
 import { z } from "zod";
 
+import { verifierToken } from "../middlewares/auth.js";
 import { enregistrerPhoto, extensionPhoto, supprimerPhoto } from "../photos.js";
 import {
   creerTache,
@@ -16,6 +17,7 @@ import {
   categorieIntrouvableSchema,
   erreurServeurSchema,
   formatPhotoInvalideSchema,
+  nonAuthentifieSchema,
   photoManquanteSchema,
   photoTropLourdeSchema,
   requeteInvalideSchema,
@@ -29,9 +31,6 @@ import {
   tacheSchema,
 } from "../schemas/tache.schema.js";
 
-// En attendant l'authentification (TP6), toutes les tâches créées appartiennent au premier utilisateur
-const UTILISATEUR_ID_PAR_DEFAUT = 1;
-
 const TACHE_INTROUVABLE = { code: "TACHE_INTROUVABLE", message: "Tâche introuvable" } as const;
 const CATEGORIE_INTROUVABLE = { code: "CATEGORIE_INTROUVABLE", message: "Catégorie introuvable" } as const;
 const PHOTO_MANQUANTE = {
@@ -44,9 +43,12 @@ const FORMAT_PHOTO_INVALIDE = {
   message: "Seules les images JPEG, PNG et WebP sont acceptées",
 } as const;
 
-// Les 5 endpoints CRUD de la ressource tâches, plus l'envoi d'une photo (TP5) (préfixe /api ajouté dans app.ts)
+// Les 5 endpoints CRUD de la ressource tâches, plus l'envoi d'une photo (TP5) (préfixe /api ajouté dans app.ts).
+// Toutes exigent une connexion (TP6), et chaque utilisateur ne voit et ne modifie que ses propres tâches.
 export const tachesRoutes: FastifyPluginAsync = async (fastify) => {
   const app = fastify.withTypeProvider<FastifyZodOpenApiTypeProvider>();
+  // Enregistré dans ce plugin : s'applique à toutes ses routes, et à elles seulement
+  app.addHook("onRequest", verifierToken);
 
   app.get(
     "/taches",
@@ -56,12 +58,13 @@ export const tachesRoutes: FastifyPluginAsync = async (fastify) => {
         summary: "Lister les tâches, avec le nom de leur catégorie",
         response: {
           200: z.array(tacheSchema),
+          401: nonAuthentifieSchema,
           500: erreurServeurSchema,
         },
       } satisfies FastifyZodOpenApiSchema,
     },
-    async (_request, reply) => {
-      const taches = await listerTaches();
+    async (request, reply) => {
+      const taches = await listerTaches(request.utilisateurId);
       return reply.status(200).send(taches);
     },
   );
@@ -76,13 +79,14 @@ export const tachesRoutes: FastifyPluginAsync = async (fastify) => {
         response: {
           200: tacheSchema,
           400: requeteInvalideSchema,
+          401: nonAuthentifieSchema,
           404: tacheIntrouvableSchema,
           500: erreurServeurSchema,
         },
       } satisfies FastifyZodOpenApiSchema,
     },
     async (request, reply) => {
-      const [tache, code] = await trouverTache(request.params.id);
+      const [tache, code] = await trouverTache(request.utilisateurId, request.params.id);
       if (code) {
         if (code === "TACHE_INTROUVABLE") return reply.status(404).send(TACHE_INTROUVABLE);
         return code satisfies never;
@@ -102,18 +106,19 @@ export const tachesRoutes: FastifyPluginAsync = async (fastify) => {
         response: {
           201: tacheSchema,
           400: z.union([requeteInvalideSchema, categorieIntrouvableSchema]),
+          401: nonAuthentifieSchema,
           500: erreurServeurSchema,
         },
       } satisfies FastifyZodOpenApiSchema,
     },
     async (request, reply) => {
-      const [tache, code] = await creerTache(UTILISATEUR_ID_PAR_DEFAUT, request.body);
+      const [tache, code] = await creerTache(request.utilisateurId, request.body);
       if (code) {
         if (code === "CATEGORIE_INTROUVABLE") return reply.status(400).send(CATEGORIE_INTROUVABLE);
         return code satisfies never;
       }
 
-      diffuser(app, { type: "tache_creee", tache });
+      diffuser(app, request.utilisateurId, { type: "tache_creee", tache });
       return reply.status(201).send(tache);
     },
   );
@@ -129,20 +134,21 @@ export const tachesRoutes: FastifyPluginAsync = async (fastify) => {
         response: {
           200: tacheSchema,
           400: z.union([requeteInvalideSchema, categorieIntrouvableSchema]),
+          401: nonAuthentifieSchema,
           404: tacheIntrouvableSchema,
           500: erreurServeurSchema,
         },
       } satisfies FastifyZodOpenApiSchema,
     },
     async (request, reply) => {
-      const [tache, code] = await modifierTache(request.params.id, request.body);
+      const [tache, code] = await modifierTache(request.utilisateurId, request.params.id, request.body);
       if (code) {
         if (code === "TACHE_INTROUVABLE") return reply.status(404).send(TACHE_INTROUVABLE);
         if (code === "CATEGORIE_INTROUVABLE") return reply.status(400).send(CATEGORIE_INTROUVABLE);
         return code satisfies never;
       }
 
-      diffuser(app, { type: "tache_modifiee", tache });
+      diffuser(app, request.utilisateurId, { type: "tache_modifiee", tache });
       return reply.status(200).send(tache);
     },
   );
@@ -157,20 +163,21 @@ export const tachesRoutes: FastifyPluginAsync = async (fastify) => {
         response: {
           204: z.null(),
           400: requeteInvalideSchema,
+          401: nonAuthentifieSchema,
           404: tacheIntrouvableSchema,
           500: erreurServeurSchema,
         },
       } satisfies FastifyZodOpenApiSchema,
     },
     async (request, reply) => {
-      const [tache, code] = await supprimerTache(request.params.id);
+      const [tache, code] = await supprimerTache(request.utilisateurId, request.params.id);
       if (code) {
         if (code === "TACHE_INTROUVABLE") return reply.status(404).send(TACHE_INTROUVABLE);
         return code satisfies never;
       }
 
       await supprimerPhoto(tache.photo_url);
-      diffuser(app, { type: "tache_supprimee", tache });
+      diffuser(app, request.utilisateurId, { type: "tache_supprimee", tache });
 
       return reply.status(204).send(null);
     },
@@ -188,6 +195,7 @@ export const tachesRoutes: FastifyPluginAsync = async (fastify) => {
         response: {
           200: tacheSchema,
           400: z.union([requeteInvalideSchema, photoManquanteSchema]),
+          401: nonAuthentifieSchema,
           404: tacheIntrouvableSchema,
           413: photoTropLourdeSchema,
           415: formatPhotoInvalideSchema,
@@ -197,7 +205,7 @@ export const tachesRoutes: FastifyPluginAsync = async (fastify) => {
     },
     async (request, reply) => {
       const { id } = request.params;
-      const [actuelle, code] = await trouverTache(id);
+      const [actuelle, code] = await trouverTache(request.utilisateurId, id);
       if (code) {
         if (code === "TACHE_INTROUVABLE") return reply.status(404).send(TACHE_INTROUVABLE);
         return code satisfies never;
@@ -218,7 +226,7 @@ export const tachesRoutes: FastifyPluginAsync = async (fastify) => {
         return reply.status(413).send(PHOTO_TROP_LOURDE);
       }
 
-      const [tache, codePhoto] = await modifierPhoto(id, photoUrl);
+      const [tache, codePhoto] = await modifierPhoto(request.utilisateurId, id, photoUrl);
       if (codePhoto) {
         // Tâche supprimée pendant l'envoi : la photo ne sert plus à rien
         await supprimerPhoto(photoUrl);
@@ -228,7 +236,7 @@ export const tachesRoutes: FastifyPluginAsync = async (fastify) => {
 
       // L'ancienne photo est remplacée : son fichier est supprimé
       await supprimerPhoto(actuelle.photo_url);
-      diffuser(app, { type: "tache_modifiee", tache });
+      diffuser(app, request.utilisateurId, { type: "tache_modifiee", tache });
       return reply.status(200).send(tache);
     },
   );

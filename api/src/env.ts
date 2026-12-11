@@ -6,6 +6,8 @@ const schema = z.object({
   databaseUrl: z.url({ protocol: /^mysql$/ }),
   host: z.string().min(1),
   port: z.coerce.number().int().min(1).max(65535),
+  // Clé qui signe les tokens JWT : quiconque la connaît peut se faire passer pour n'importe quel utilisateur
+  jwtSecret: z.string().min(32, "JWT_SECRET doit faire au moins 32 caractères (voir .env.example)"),
 });
 
 export type Env = z.output<typeof schema>;
@@ -15,6 +17,7 @@ function chargerEnv(): Env {
     databaseUrl: process.env["DATABASE_URL"],
     host: process.env["HOST"],
     port: process.env["PORT"],
+    jwtSecret: process.env["JWT_SECRET"],
   });
 
   if (!resultat.success) {

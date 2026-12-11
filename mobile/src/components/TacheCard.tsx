@@ -19,9 +19,7 @@ export default function TacheCard({ titre, categorie, terminee, onPress, onSuppr
         {categorie && <Text style={styles.badge}>{categorie}</Text>}
       </View>
       <View style={styles.ligne}>
-        <Text style={{ color: terminee ? "#3BA55C" : COULEURS.muted }}>
-          {terminee ? "✓ Terminée" : "○ À faire"}
-        </Text>
+        <Text style={{ color: terminee ? "#3BA55C" : COULEURS.muted }}>{terminee ? "✓ Terminée" : "○ À faire"}</Text>
         <Pressable onPress={onSupprimer} hitSlop={8}>
           <Text style={styles.supprimer}>Supprimer</Text>
         </Pressable>

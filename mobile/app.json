@@ -63,7 +63,8 @@
         {
           "motionPermission": "TaskFlow utilise l'accéléromètre pour rafraîchir la liste quand vous secouez le téléphone."
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,
